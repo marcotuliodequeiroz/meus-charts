@@ -114,10 +114,10 @@ function cloudCard() {
 }
 const st = { tab: 'charts', ctype: 't', week: null, rtype: 't', ctype2: 't', ytype: 't', year: null, recAll: false, certAll: false, col: { period: '30', kind: 'l', grid: 9, fmt: 'story', names: true, plays: false }, ...LS.get('ui', {}) };
 if (![6, 9, 25, 50].includes(st.col.grid)) st.col.grid = st.col.grid === 5 ? 25 : 9;
-const saveUi = () => { const { tab, ctype, rtype, ctype2, ytype, year, col } = st; LS.set('ui', { tab, ctype, rtype, ctype2, ytype, year, col }); };
+const saveUi = () => { const { tab, ctype, cper, rtype, ctype2, ytype, year, col } = st; LS.set('ui', { tab, ctype, cper, rtype, ctype2, ytype, year, col }); };
 
 /* ---------- banco local (IndexedDB) ---------- */
-let RAW = [], ART = {}, MB = {}, COV = {}, INFO = {};
+let RAW = [], ART = {}, MB = {}, COV = {}, INFO = {}, CUST = {};
 let idbP = null;
 function idb() {
   if (!idbP) idbP = new Promise(res => {
@@ -146,11 +146,13 @@ async function loadStore() {
   MB = await txn('meta', 'readonly', s => s.get('mb')) || {};
   COV = await txn('meta', 'readonly', s => s.get('cov')) || {};
   INFO = await txn('meta', 'readonly', s => s.get('info')) || {};
+  CUST = await txn('meta', 'readonly', s => s.get('cust')) || {};
 }
 async function saveStore() {
   await txn('chunks', 'readwrite', s => { s.clear(); for (let i = 0; i < RAW.length; i += 5000) s.add(RAW.slice(i, i + 5000)); });
   await txn('meta', 'readwrite', s => { s.put(MB, 'mb'); s.put(COV, 'cov'); s.put(INFO, 'info'); });
 }
+const saveCust = () => DEMO ? Promise.resolve() : txn('meta', 'readwrite', s => s.put(CUST, 'cust')).catch(() => toast('Não deu para guardar a capa neste aparelho.', true));
 let covT = 0;
 const saveCov = () => { if (DEMO) return; clearTimeout(covT); covT = setTimeout(() => txn('meta', 'readwrite', s => s.put(COV, 'cov')).catch(() => {}), 1500); };
 
@@ -233,37 +235,60 @@ function rebuild() {
   if (!n) { D = { empty: true, n: 0, T, L, A, lIdx }; return; }
 
   const nowDay = dayNum(new Date()), w0 = wkStart(dayNum(new Date(ts[0] * 1000)));
-  for (let j = 0; j < n; j++) { const d = new Date(ts[j] * 1000); wi[j] = (wkStart(dayNum(d)) - w0) / 7; yr[j] = d.getFullYear(); }
-  const nowW = wkStart(nowDay);
+  const mi = new Int32Array(n), d0 = new Date(ts[0] * 1000), mo0 = d0.getFullYear() * 12 + d0.getMonth();
+  for (let j = 0; j < n; j++) { const d = new Date(ts[j] * 1000); wi[j] = (wkStart(dayNum(d)) - w0) / 7; yr[j] = d.getFullYear(); mi[j] = d.getFullYear() * 12 + d.getMonth() - mo0; }
+  const nowW = wkStart(nowDay), nd = new Date(), nowMo = nd.getFullYear() * 12 + nd.getMonth();
   const W = Math.max(wi[n - 1], (nowW - w0) / 7) + 1;
-  const wc = { t: [], l: [], a: [] };
-  for (let w = 0; w < W; w++) { wc.t.push(new Map()); wc.l.push(new Map()); wc.a.push(new Map()); }
-  for (let j = 0; j < n; j++) { const w = wi[j]; bump(wc.t[w], ti[j]); if (li[j] >= 0) bump(wc.l[w], li[j]); bump(wc.a[w], ai[j]); }
-  const weekTotal = wc.a.map(m => { let s = 0; for (const c of m.values()) s += c; return s; });
-
-  const lists = { t: T, l: L, a: A }, charts = {};
-  for (const ty of ['t', 'l', 'a']) {
-    const items = lists[ty];
-    for (const it of items) { it.peak = 0; it.wks = 0; it.w1 = 0; it.firstNo1 = -1; }
-    let prev = new Map();
-    const weeks = [];
-    for (let w = 0; w < W; w++) {
-      const arr = [...wc[ty][w].entries()].sort((x, y) => y[1] - x[1] || (prev.get(x[0]) || 1e9) - (prev.get(y[0]) || 1e9) || items[y[0]].plays - items[x[0]].plays);
-      const cur = new Map();
-      const rows = arr.slice(0, settings.size).map(([i, c], k) => {
-        const pos = k + 1, it = items[i], pp = prev.get(i) || 0;
-        let s, d = 0;
-        if (pp) { d = pp - pos; s = d > 0 ? 'up' : d < 0 ? 'down' : 'same'; } else s = it.wks ? 're' : 'new';
-        it.wks++;
-        if (!it.peak || pos < it.peak) it.peak = pos;
-        if (pos === 1) { it.w1++; if (it.firstNo1 < 0) it.firstNo1 = w; }
-        cur.set(i, pos);
-        return { i, c, pos, prev: pp, s, d, peak: it.peak, wks: it.wks, w1: it.w1 };
-      });
-      weeks.push({ rows, uniq: wc[ty][w].size });
-      prev = cur;
+  const M = Math.max(mi[n - 1], nowMo - mo0) + 1;
+  const lists = { t: T, l: L, a: A };
+  const idxOf = { t: ti, l: li, a: ai };
+  function buildCharts(pi, P, mark) {
+    const wc = { t: [], l: [], a: [] };
+    for (let w = 0; w < P; w++) { wc.t.push(new Map()); wc.l.push(new Map()); wc.a.push(new Map()); }
+    for (let j = 0; j < n; j++) { const w = pi[j]; bump(wc.t[w], ti[j]); if (li[j] >= 0) bump(wc.l[w], li[j]); bump(wc.a[w], ai[j]); }
+    const total = wc.a.map(m => { let x = 0; for (const c of m.values()) x += c; return x; });
+    const charts = {};
+    for (const ty of ['t', 'l', 'a']) {
+      const items = lists[ty], N = items.length;
+      const pk = new Int32Array(N), wk = new Int32Array(N), n1 = new Int32Array(N), f1 = new Int32Array(N).fill(-1);
+      let prev = new Map();
+      const out = [];
+      for (let w = 0; w < P; w++) {
+        const arr = [...wc[ty][w].entries()].sort((x, y) => y[1] - x[1] || (prev.get(x[0]) || 1e9) - (prev.get(y[0]) || 1e9) || items[y[0]].plays - items[x[0]].plays);
+        const cur = new Map();
+        const rows = arr.slice(0, settings.size).map(([i, c], k) => {
+          const pos = k + 1, pp = prev.get(i) || 0;
+          let st2, d = 0;
+          if (pp) { d = pp - pos; st2 = d > 0 ? 'up' : d < 0 ? 'down' : 'same'; } else st2 = wk[i] ? 're' : 'new';
+          wk[i]++;
+          if (!pk[i] || pos < pk[i]) pk[i] = pos;
+          if (pos === 1) { n1[i]++; if (f1[i] < 0) f1[i] = w; }
+          cur.set(i, pos);
+          return { i, c, pos, prev: pp, s: st2, d, peak: pk[i], wks: wk[i], w1: n1[i] };
+        });
+        out.push({ rows, uniq: wc[ty][w].size });
+        prev = cur;
+      }
+      if (mark) items.forEach((it, i) => { it.peak = pk[i]; it.wks = wk[i]; it.w1 = n1[i]; it.firstNo1 = f1[i]; });
+      charts[ty] = out;
     }
-    charts[ty] = weeks;
+    return { charts, total };
+  }
+  const wkB = buildCharts(wi, W, true), moB = buildCharts(mi, M, false);
+  const charts = wkB.charts, weekTotal = wkB.total;
+  // últimos 30 dias, comparando com os 30 dias anteriores
+  const nowS = Date.now() / 1000, c30 = nowS - 30 * 86400, c60 = nowS - 60 * 86400;
+  const r30 = {}; let tot30 = 0;
+  for (let j = 0; j < n; j++) if (ts[j] >= c30) tot30++;
+  for (const ty of ['t', 'l', 'a']) {
+    const cur = new Map(), old = new Map(), ix = idxOf[ty], items = lists[ty];
+    for (let j = n - 1; j >= 0 && ts[j] >= c60; j--) { const i = ix[j]; if (i < 0) continue; bump(ts[j] >= c30 ? cur : old, i); }
+    const oldRank = new Map([...old.entries()].sort((x, y) => y[1] - x[1]).slice(0, settings.size).map(([i], k) => [i, k + 1]));
+    const rows = [...cur.entries()].sort((x, y) => y[1] - x[1] || items[y[0]].plays - items[x[0]].plays).slice(0, settings.size).map(([i, c], k) => {
+      const pos = k + 1, pp = oldRank.get(i) || 0, d = pp ? pp - pos : 0;
+      return { i, c, pos, prev: pp, d, s: pp ? (d > 0 ? 'up' : d < 0 ? 'down' : 'same') : (old.has(i) ? 're' : 'new') };
+    });
+    r30[ty] = { rows, uniq: cur.size };
   }
 
   const certEv = { t: [], l: [] };
@@ -276,7 +301,7 @@ function rebuild() {
     }
   }
   const years = [...new Set(yr)].sort((a, b) => b - a);
-  D = { n, ts, ti, li, ai, wi, yr, T, L, A, W, w0, nowW, charts, weekTotal, certEv, years, lIdx };
+  D = { n, ts, ti, li, ai, wi, yr, T, L, A, W, w0, nowW, charts, weekTotal, certEv, years, lIdx, M, mo0, mcharts: moB.charts, monthTotal: moB.total, r30, tot30 };
 }
 
 /* ---------- certificados ---------- */
@@ -297,6 +322,7 @@ function certOf(p, [g, pl, d]) {
 const LIST = ty => ty === 't' ? D.T : ty === 'l' ? D.L : D.A;
 const albOf = (ty, i) => ty === 'l' ? i : ty === 't' ? D.T[i].alb : D.A[i].albI;
 function albumCover(L0, big) {
+  if (CUST[L0.k]) return CUST[L0.k];
   if (L0.art) return L0.art;
   const c = COV[L0.k];
   if (c && c !== '-') return big ? c.b : c.t;
@@ -411,29 +437,58 @@ function emptyState() {
   <p class="mut">São 3 passos. O app lê o arquivo do lastfmstats.com e monta charts, recordes, certificados e colagens aqui mesmo.</p></section>${stepsHtml()}`;
 }
 
+const MESF = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const moYM = m => { const x = D.mo0 + m; return [Math.floor(x / 12), x % 12]; };
+const monthLabel = m => { const [y, mo] = moYM(m); return `${MESF[mo]} ${y}`; };
+const monthDays = m => { const [y, mo] = moYM(m); const last = new Date(y, mo + 1, 0).getDate(); return `01–${last} ${MES[mo]}`; };
+const fmtDay = d => `${String(d.getDate()).padStart(2, '0')} ${MES[d.getMonth()]}`;
+function perInfo() {
+  const per = st.cper || 'w';
+  if (per === 'm') {
+    const live = m => m === D.M - 1;
+    const def = (D.M > 1) ? D.M - 2 : 0;
+    let i = st.month ?? def; i = Math.max(0, Math.min(D.M - 1, i)); st.month = i;
+    return { per, key: 'month', i, P: D.M, charts: D.mcharts, total: D.monthTotal[i], live: live(i), isLive: live,
+      label: monthLabel, sub: monthDays(i), small: live(i) ? 'Mês atual' : 'Chart do mês', no1: live(i) ? 'até agora' : 'do mês',
+      prev: 'Mês anterior', next: 'Próximo mês', pick: 'Escolher mês', w1: n => `<b>${n}º</b> mês em #1`, wks: n => `<b>${n}</b> ${n === 1 ? 'mês' : 'meses'} no chart`, em: r => `pico #${r.peak} · ${r.wks} ${r.wks === 1 ? 'mês' : 'meses'}` };
+  }
+  if (per === '30') {
+    const a = new Date(Date.now() - 29 * 864e5), b = new Date();
+    return { per, i: 0, P: 1, data: D.r30, total: D.tot30, live: true, label: () => 'Últimos 30 dias', sub: `${fmtDay(a)} – ${fmtDay(b)} ${b.getFullYear()}`, small: 'Até hoje', no1: 'dos últimos 30 dias', em: r => r.prev ? `antes #${r.prev}` : 'fora do top antes' };
+  }
+  let i = st.week ?? defaultWeek(); i = Math.max(0, Math.min(D.W - 1, i)); st.week = i;
+  return { per: 'w', key: 'week', i, P: D.W, charts: D.charts, total: D.weekTotal[i], live: isLive(i), isLive, label: weekLabel, sub: '', small: isLive(i) ? 'Semana atual' : 'Chart da semana', no1: isLive(i) ? 'até agora' : 'da semana',
+    prev: 'Semana anterior', next: 'Próxima semana', pick: 'Escolher semana', w1: n => `<b>${n}ª</b> semana em #1`, wks: n => `<b>${n}</b> sem. no chart`, em: r => `pico #${r.peak} · ${r.wks} sem.` };
+}
 function vCharts() {
-  const ty = st.ctype;
-  let w = st.week ?? defaultWeek(); w = Math.max(0, Math.min(D.W - 1, w)); st.week = w;
-  const wk = D.charts[ty][w], live = isLive(w);
-  const opts = [];
-  for (let k = D.W - 1; k >= 0; k--) opts.push(`<option value="${k}"${k === w ? ' selected' : ''}>${esc(weekLabel(k))}${isLive(k) ? ' (ao vivo)' : ''}</option>`);
-  let html = `<div class="week"><button class="arrow" type="button" data-act="wprev" aria-label="Semana anterior"${w <= 0 ? ' disabled' : ''}>${ICON.left}</button>
-    <div class="wk"><small>${live ? 'Semana atual' : 'Chart da semana'}${live ? '<span class="pill">AO VIVO</span>' : ''}</small><b>${esc(weekLabel(w))}</b></div>
-    <button class="arrow" type="button" data-act="wnext" aria-label="Próxima semana"${w >= D.W - 1 ? ' disabled' : ''}>${ICON.right}</button></div>
-    <p class="weeksum">${fmt(D.weekTotal[w])} reproduções · ${fmt(wk.uniq)} ${ty === 't' ? 'músicas' : ty === 'l' ? 'álbuns' : 'artistas'}</p>
-    <div class="jump"><select id="weekSel" aria-label="Escolher semana">${opts.join('')}</select>${isLive(D.W - 1) && !live ? '<button type="button" data-act="live">Ver ao vivo</button>' : ''}</div>
+  const ty = st.ctype, P = perInfo(), w = P.i, live = P.live;
+  const wk = P.per === '30' ? P.data[ty] : P.charts[ty][w];
+  let html = seg('cper', P.per, [['w', 'Semanal'], ['m', 'Mensal'], ['30', '30 dias']]);
+  if (P.per === '30') {
+    html += `<div class="week"><div class="wk"><small>${P.small}<span class="pill">AO VIVO</span></small><b>${P.label()}</b></div></div>`;
+  } else {
+    const opts = [];
+    for (let k = P.P - 1; k >= 0; k--) opts.push(`<option value="${k}"${k === w ? ' selected' : ''}>${esc(P.label(k))}${P.isLive(k) ? ' (ao vivo)' : ''}</option>`);
+    html += `<div class="week"><button class="arrow" type="button" data-act="wprev" aria-label="${P.prev}"${w <= 0 ? ' disabled' : ''}>${ICON.left}</button>
+    <div class="wk"><small>${P.small}${live ? '<span class="pill">AO VIVO</span>' : ''}</small><b>${esc(P.label(w))}</b></div>
+    <button class="arrow" type="button" data-act="wnext" aria-label="${P.next}"${w >= P.P - 1 ? ' disabled' : ''}>${ICON.right}</button></div>`;
+    html += `<div class="jump"><select id="weekSel" aria-label="${P.pick}">${opts.join('')}</select>${P.isLive(P.P - 1) && !live ? '<button type="button" data-act="live">Ver ao vivo</button>' : ''}</div>`;
+  }
+  html += `<p class="weeksum">${P.sub ? esc(P.sub) + ' · ' : ''}${fmt(P.total)} reproduções · ${fmt(wk.uniq)} ${ty === 't' ? 'músicas' : ty === 'l' ? 'álbuns' : 'artistas'}</p>
     ${seg('ctype', ty, [['t', 'Músicas'], ['l', 'Álbuns'], ['a', 'Artistas']])}`;
-  if (!wk.rows.length) return html + '<p class="weeksum" style="padding:30px 0">Nenhum scrobble nesta semana.</p>';
+  if (!wk.rows.length) return html + `<p class="weeksum" style="padding:30px 0">Nenhum scrobble ${P.per === 'm' ? 'neste mês' : P.per === '30' ? 'nesses 30 dias' : 'nesta semana'}.</p>`;
   const [first, ...rest] = wk.rows;
   const it = LIST(ty)[first.i];
-  html += `<article class="hero">${thumb(ty, first.i)}<div><div class="no">#1 ${live ? 'até agora' : 'da semana'}</div><h3>${esc(it.name)}</h3>${ty !== 'a' ? `<div class="by">${esc(sub(ty, first.i))}</div>` : ''}
-    <div class="meta"><span><b>${fmt(first.c)}</b> plays</span><span>${mvHtml(first)}</span><span><b>${first.w1}ª</b> semana em #1</span><span><b>${first.wks}</b> sem. no chart</span></div></div>${pen(ty, first.i)}</article>`;
-  html += `<ol class="list">${rest.map(r => chartRow(ty, r)).join('')}</ol>`;
+  const meta = P.per === '30' ? `<span><b>${fmt(first.c)}</b> plays</span><span>${mvHtml(first)}</span><span>${first.prev ? `antes <b>#${first.prev}</b>` : 'vs. 30 dias anteriores'}</span>`
+    : `<span><b>${fmt(first.c)}</b> plays</span><span>${mvHtml(first)}</span><span>${P.w1(first.w1)}</span><span>${P.wks(first.wks)}</span>`;
+  html += `<article class="hero">${thumb(ty, first.i)}<div><div class="no">#1 ${P.no1}</div><h3>${esc(it.name)}</h3>${ty !== 'a' ? `<div class="by">${esc(sub(ty, first.i))}</div>` : ''}
+    <div class="meta">${meta}</div></div>${pen(ty, first.i)}</article>`;
+  html += `<ol class="list">${rest.map(r => chartRow(ty, r, P.em)).join('')}</ol>`;
   return html;
 }
-function chartRow(ty, r) {
+function chartRow(ty, r, em = r2 => `pico #${r2.peak} · ${r2.wks} sem.`) {
   const it = LIST(ty)[r.i], s = ty !== 'a' ? sub(ty, r.i) : '';
-  return `<li class="row"><div class="pos"><b>${r.pos}</b>${mvHtml(r)}</div>${thumb(ty, r.i)}<div class="tt"><b>${esc(it.name)}</b>${s ? `<span>${esc(s)}</span>` : ''}<em>pico #${r.peak} · ${r.wks} sem.</em></div><div class="num"><b>${fmt(r.c)}</b><small>plays</small></div>${pen(ty, r.i)}</li>`;
+  return `<li class="row"><div class="pos"><b>${r.pos}</b>${mvHtml(r)}</div>${thumb(ty, r.i)}<div class="tt"><b>${esc(it.name)}</b>${s ? `<span>${esc(s)}</span>` : ''}<em>${em(r)}</em></div><div class="num"><b>${fmt(r.c)}</b><small>plays</small></div>${pen(ty, r.i)}</li>`;
 }
 function simpleRow(n, ty, i, big, small, meta) {
   const s = ty !== 'a' ? sub(ty, i) : '';
@@ -560,7 +615,7 @@ async function coverImg(kind, i) {
   const a = albOf(kind, i); if (a < 0) return null;
   const L0 = D.L[a];
   let u = albumCover(L0, true), im = u ? await loadImg(u) : null;
-  if (!im && !L0.art) {
+  if (!im && !L0.art && !CUST[L0.k]) {
     const m = u.match(/coverartarchive\.org\/release\/([0-9a-f-]{36})/); if (m) COV['mb:' + m[1]] = '-';
     if (u && !m) COV[L0.k] = '-';
     if (!COV[L0.k]) { await lookup(L0.k); u = albumCover(L0, true); if (u) im = await loadImg(u); }
@@ -668,6 +723,7 @@ function openEdit(ty, i) {
   modal.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="eTitle"><h3 id="eTitle">Corrigir ${TYPE_NAME[ty]}</h3>
     <p class="from">Agora: <b>${esc(it.name)}</b>${artist ? ' · ' + esc(artist) : ''} · ${plays(it.plays)}</p>${variantsHtml(it)}
     ${fields.map(([id, l, v]) => `<label class="field"><span>${l}</span><input id="${id}" value="${esc(v)}" autocomplete="off" autocapitalize="sentences"></label>`).join('')}
+    ${coverBox(ty, i)}
     <p class="hint">Isso vira uma regra: toda vez que ${ty === 't' ? 'essa música' : ty === 'l' ? 'esse álbum' : 'esse artista'} vier do Last.fm, entra com o nome corrigido. Se o nome novo já existir, as reproduções se juntam.</p>
     <div class="btns"><button class="ghost" type="button" data-act="mclose">Cancelar</button><button class="primary" type="button" data-act="msave">Salvar regra</button></div></div>`;
   modal.hidden = false;
@@ -686,6 +742,33 @@ function openScrobbleEdit(j) {
     <p class="hint">Vira regra para todos os scrobbles dessa música e desse álbum. Mudar o artista aqui vale só para esta música; para corrigir o artista em tudo, use o lápis do artista.</p>
     <div class="btns"><button class="ghost" type="button" data-act="mclose">Cancelar</button><button class="primary" type="button" data-act="msave">Salvar regra</button></div></div>`;
   modal.hidden = false;
+}
+function coverBox(ty, i) {
+  const a = ty === 'l' ? i : ty === 't' ? D.T[i].alb : -1; if (a < 0) return '';
+  const L0 = D.L[a], mine = !!CUST[L0.k];
+  return `<div class="covedit">${thumb('l', a)}<div><b>${ty === 'l' ? 'Capa' : 'Capa do álbum'}</b><span>${ty === 't' ? esc(L0.name) + ' · ' : ''}${mine ? 'foto sua' : 'automática'}</span>
+    <div class="cvbtns"><label class="ghost">Trocar capa<input type="file" id="covFile" data-k="${esc(L0.k)}" accept="image/*" hidden></label>${mine ? `<button class="ghost" type="button" data-act="covreset" data-k="${esc(L0.k)}">Voltar à automática</button>` : ''}</div></div></div>`;
+}
+function squareJpeg(file, size = 600) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const s0 = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(im, (im.naturalWidth - s0) / 2, (im.naturalHeight - s0) / 2, s0, s0, 0, 0, size, size);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.86));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    im.src = url;
+  });
+}
+async function setCover(k, file) {
+  try { CUST[k] = await squareJpeg(file); } catch { toast('Não deu para abrir essa imagem.', true); return; }
+  await saveCust(); refreshEdit(); toast('Capa trocada.');
+}
+function refreshEdit() {
+  const c = editCtx; render(); if (st.sheet) renderSheet();
+  if (c && c.kind !== 's') openEdit(c.kind, c.i);
 }
 function closeModal() { modal.hidden = true; modal.innerHTML = ''; editCtx = null; }
 function moveArtistKeys(oldName, newName) {
@@ -794,13 +877,14 @@ function saveRuleEdit() {
   r.at = Date.now();
   closeModal(); saveRules(); rebuild(); render(); renderSheet(); toast('Regra atualizada.');
 }
-function exportRules() { return JSON.stringify({ app: 'soldier-charts', version: 1, exported: new Date().toISOString(), autoClean: settings.autoClean, rules }, null, 2); }
+function exportRules() { return JSON.stringify({ app: 'soldier-charts', version: 1, exported: new Date().toISOString(), autoClean: settings.autoClean, rules, covers: CUST }, null, 2); }
 function importRules(text) {
   let j; try { j = JSON.parse(text); } catch { toast('Arquivo inválido', true); return; }
   const r = j.rules || j; let n = 0;
   const full = j.app === 'soldier-charts' && j.rules;
   if (full) { for (const kind of ['artist', 'track', 'album']) rules[kind] = {}; if (typeof j.autoClean === 'boolean') { settings.autoClean = j.autoClean; saveSettings(); } }
   for (const kind of ['artist', 'track', 'album']) for (const [k, v] of Object.entries(r[kind] || {})) { if (v && typeof v === 'object') { rules[kind][k] = v; n++; } }
+  let nc = 0; if (j.covers && typeof j.covers === 'object') { for (const [k, v] of Object.entries(j.covers)) if (typeof v === 'string' && v.startsWith('data:image/') && !CUST[k]) { CUST[k] = v; nc++; } if (nc) saveCust(); }
   saveRules(); rebuild(); render(); renderSheet(); toast(full ? `Regras trocadas pelas do backup: ${fmt(n)}.` : `${fmt(n)} regras importadas.`);
 }
 
@@ -931,15 +1015,16 @@ document.addEventListener('click', e => {
     delete rules[b.dataset.rdel][b.dataset.k]; saveRules(); rebuild(); render(); renderSheet(); toast('Regra apagada.'); return;
   }
   switch (b.dataset.act) {
-    case 'wprev': st.week = Math.max(0, st.week - 1); render(); break;
-    case 'wnext': st.week = Math.min(D.W - 1, st.week + 1); render(); break;
-    case 'live': st.week = D.W - 1; render(); break;
+    case 'wprev': { const P = perInfo(); if (P.key) st[P.key] = Math.max(0, P.i - 1); render(); break; }
+    case 'wnext': { const P = perInfo(); if (P.key) st[P.key] = Math.min(P.P - 1, P.i + 1); render(); break; }
+    case 'live': { const P = perInfo(); if (P.key) st[P.key] = P.P - 1; render(); break; }
     case 'recall': st.recAll = !st.recAll; render(); break;
     case 'certall': st.certAll = !st.certAll; render(); break;
     case 'colsave': saveCollage(); break;
     case 'mclose': closeModal(); break;
     case 'msave': saveEdit(); break;
     case 'rsave': saveRuleEdit(); break;
+    case 'covreset': delete CUST[b.dataset.k]; saveCust().then(() => { refreshEdit(); toast('Capa automática de volta.'); }); break;
     case 'sclose': closeSheet(); break;
     case 'sback': openSheet('menu'); break;
     case 'scrobbles': case 'regras': case 'ajustes': openSheet(b.dataset.act); break;
@@ -961,7 +1046,7 @@ document.addEventListener('click', e => {
     case 'wipe':
       if (!st.wipeAsk) { st.wipeAsk = true; renderSheet(); break; }
       st.wipeAsk = false; RAW = []; MB = {}; INFO = {};
-      txn('chunks', 'readwrite', s => s.clear()).then(() => txn('meta', 'readwrite', s => s.clear())).catch(() => {});
+      txn('chunks', 'readwrite', s => s.clear()).then(() => txn('meta', 'readwrite', s => { s.clear(); s.put(CUST, 'cust'); })).catch(() => {});
       rebuild(); render(); closeSheet(); toast('Scrobbles apagados deste aparelho. As regras continuam salvas.');
       break;
     case 'rexport': { const blob = new Blob([exportRules()], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'soldier-charts-regras.json'; document.body.appendChild(a); a.click(); a.remove(); break; }
@@ -981,11 +1066,12 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'weekSel') { st.week = +t.value; render(); }
+  if (t.id === 'weekSel') { const P = perInfo(); if (P.key) st[P.key] = +t.value; render(); }
   else if (t.id === 'colPeriod') { st.col.period = t.value; saveUi(); render(); }
   else if (t.id === 'colNames') { st.col.names = t.checked; saveUi(); drawCollage(); }
   else if (t.id === 'colPlays') { st.col.plays = t.checked; saveUi(); drawCollage(); }
   else if (t.id === 'acToggle') { settings.autoClean = t.checked; saveSettings(); saveRules(); rebuild(); render(); renderSheet(); toast(t.checked ? 'Limpeza automática ligada.' : 'Limpeza automática desligada.'); }
+  else if (t.id === 'covFile' && t.files?.[0]) { setCover(t.dataset.k, t.files[0]); }
   else if (t.id === 'rimport' && t.files?.[0]) { t.files[0].text().then(importRules); }
   else if ((t.id === 'impFile' || t.id === 'impFile2') && t.files?.[0]) { importFile(t.files[0]); t.value = ''; }
 });
