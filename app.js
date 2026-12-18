@@ -753,7 +753,30 @@ function coverBox(ty, i) {
   const a = ty === 'l' ? i : ty === 't' ? D.T[i].alb : -1; if (a < 0) return '';
   const L0 = D.L[a], mine = !!CUST[L0.k];
   return `<div class="covedit">${thumb('l', a)}<div><b>${ty === 'l' ? 'Capa' : 'Capa do álbum'}</b><span>${ty === 't' ? esc(L0.name) + ' · ' : ''}${mine ? 'foto sua' : 'automática'}</span>
-    <div class="cvbtns"><label class="ghost">Trocar capa<input type="file" id="covFile" data-k="${esc(L0.k)}" accept="image/*" hidden></label>${mine ? `<button class="ghost" type="button" data-act="covreset" data-k="${esc(L0.k)}">Voltar à automática</button>` : ''}</div></div></div>`;
+    <div class="cvbtns"><button class="ghost" type="button" data-act="covsearch" data-k="${esc(L0.k)}">Buscar na internet</button><label class="ghost">Foto do celular<input type="file" id="covFile" data-k="${esc(L0.k)}" accept="image/*" hidden></label>${mine ? `<button class="ghost" type="button" data-act="covreset" data-k="${esc(L0.k)}">Voltar à automática</button>` : ''}</div></div></div>
+    <div id="covRes" hidden></div>`;
+}
+function covSearchBox(k) {
+  const L0 = D.L[D.lIdx.get(k)], q = `${L0.a} ${L0.name}`;
+  const box = $('#covRes'); if (!box) return;
+  box.hidden = false;
+  box.innerHTML = `<div class="covq"><input id="covQ" type="search" value="${esc(q)}" autocomplete="off" aria-label="Buscar capa"><button class="ghost" type="button" data-act="covgo" data-k="${esc(k)}">Buscar</button></div><div id="covGrid" class="covgrid"></div>
+    <a class="covg" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q + ' album cover')}" target="_blank" rel="noopener">Não achou? Abrir no Google Imagens</a>`;
+  covRun(k, q);
+}
+async function covRun(k, q) {
+  const grid = $('#covGrid'); if (!grid) return;
+  grid.innerHTML = '<p class="mut">Buscando capas…</p>';
+  const out = [], seen = new Set();
+  const add = (u, b, t) => { if (u && !seen.has(u)) { seen.add(u); out.push({ u, b, t }); } };
+  const tasks = [
+    getJSON('https://itunes.apple.com/search?' + new URLSearchParams({ term: q, entity: 'album', limit: '15', country: 'BR' })).then(j => (j.results || []).forEach(x => x.artworkUrl100 && add(x.artworkUrl100.replace('100x100bb', '300x300bb'), x.artworkUrl100.replace('100x100bb', '600x600bb'), `${x.collectionName} · ${(x.releaseDate || '').slice(0, 4)}`))).catch(() => {}),
+    getJSON('https://musicbrainz.org/ws/2/release-group/?' + new URLSearchParams({ query: q, fmt: 'json', limit: '6' })).then(j => (j['release-groups'] || []).forEach(g => add(`https://coverartarchive.org/release-group/${g.id}/front-250`, `https://coverartarchive.org/release-group/${g.id}/front-500`, `${g.title} · ${(g['first-release-date'] || '').slice(0, 4)}`))).catch(() => {})
+  ];
+  await Promise.all(tasks);
+  if (!$('#covGrid')) return;
+  $('#covGrid').innerHTML = out.length ? out.map(o => `<button type="button" class="covpick" data-act="covpick" data-k="${esc(k)}" data-u="${esc(o.b)}" aria-label="Usar capa ${esc(o.t)}"><img src="${esc(o.u)}" alt="" loading="lazy" onerror="this.parentNode.remove()"><span>${esc(o.t)}</span></button>`).join('')
+    : '<p class="mut">Nenhuma capa encontrada. Mude o texto e busque de novo, ou use o Google Imagens.</p>';
 }
 function squareJpeg(file, size = 600) {
   return new Promise((res, rej) => {
@@ -890,7 +913,7 @@ function importRules(text) {
   const full = j.app === 'soldier-charts' && j.rules;
   if (full) { for (const kind of ['artist', 'track', 'album']) rules[kind] = {}; if (typeof j.autoClean === 'boolean') { settings.autoClean = j.autoClean; saveSettings(); } }
   for (const kind of ['artist', 'track', 'album']) for (const [k, v] of Object.entries(r[kind] || {})) { if (v && typeof v === 'object') { rules[kind][k] = v; n++; } }
-  let nc = 0; if (j.covers && typeof j.covers === 'object') { for (const [k, v] of Object.entries(j.covers)) if (typeof v === 'string' && v.startsWith('data:image/') && !CUST[k]) { CUST[k] = v; nc++; } if (nc) saveCust(); }
+  let nc = 0; if (j.covers && typeof j.covers === 'object') { for (const [k, v] of Object.entries(j.covers)) if (typeof v === 'string' && /^(data:image\/|https:\/\/)/.test(v) && !CUST[k]) { CUST[k] = v; nc++; } if (nc) saveCust(); }
   saveRules(); rebuild(); render(); renderSheet(); toast(full ? `Regras trocadas pelas do backup: ${fmt(n)}.` : `${fmt(n)} regras importadas.`);
 }
 
@@ -1031,6 +1054,9 @@ document.addEventListener('click', e => {
     case 'mclose': closeModal(); break;
     case 'msave': saveEdit(); break;
     case 'rsave': saveRuleEdit(); break;
+    case 'covsearch': covSearchBox(b.dataset.k); setTimeout(() => $('#covRes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); break;
+    case 'covgo': covRun(b.dataset.k, ($('#covQ')?.value || '').trim()); break;
+    case 'covpick': CUST[b.dataset.k] = b.dataset.u; saveCust().then(() => { refreshEdit(); toast('Capa trocada.'); }); break;
     case 'covreset': delete CUST[b.dataset.k]; saveCust().then(() => { refreshEdit(); toast('Capa automática de volta.'); }); break;
     case 'sclose': closeSheet(); break;
     case 'sback': openSheet('menu'); break;
@@ -1069,6 +1095,7 @@ $('#menuBtn').addEventListener('click', () => openSheet('menu'));
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!modal.hidden) closeModal(); else if (!sheet.hidden) closeSheet(); }
+  if (e.key === 'Enter' && e.target.id === 'covQ') { e.preventDefault(); const g = $('[data-act=covgo]'); if (g) g.click(); return; }
   if (e.key === 'Enter' && !modal.hidden && e.target.tagName === 'INPUT') { editCtx?.kind === 'rule' ? saveRuleEdit() : saveEdit(); }
 });
 document.addEventListener('change', e => {
