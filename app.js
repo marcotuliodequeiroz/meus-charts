@@ -798,8 +798,10 @@ function exportRules() { return JSON.stringify({ app: 'soldier-charts', version:
 function importRules(text) {
   let j; try { j = JSON.parse(text); } catch { toast('Arquivo inválido', true); return; }
   const r = j.rules || j; let n = 0;
+  const full = j.app === 'soldier-charts' && j.rules;
+  if (full) { for (const kind of ['artist', 'track', 'album']) rules[kind] = {}; if (typeof j.autoClean === 'boolean') { settings.autoClean = j.autoClean; saveSettings(); } }
   for (const kind of ['artist', 'track', 'album']) for (const [k, v] of Object.entries(r[kind] || {})) { if (v && typeof v === 'object') { rules[kind][k] = v; n++; } }
-  saveRules(); rebuild(); render(); renderSheet(); toast(`${fmt(n)} regras importadas.`);
+  saveRules(); rebuild(); render(); renderSheet(); toast(full ? `Regras trocadas pelas do backup: ${fmt(n)}.` : `${fmt(n)} regras importadas.`);
 }
 
 /* ---------- importação do arquivo do lastfmstats.com ---------- */
