@@ -242,6 +242,7 @@ function rebuild() {
   const M = Math.max(mi[n - 1], nowMo - mo0) + 1;
   const lists = { t: T, l: L, a: A };
   const idxOf = { t: ti, l: li, a: ai };
+  const LIM = Math.max(100, settings.size), SZ = settings.size;
   function buildCharts(pi, P, mark) {
     const wc = { t: [], l: [], a: [] };
     for (let w = 0; w < P; w++) { wc.t.push(new Map()); wc.l.push(new Map()); wc.a.push(new Map()); }
@@ -256,13 +257,15 @@ function rebuild() {
       for (let w = 0; w < P; w++) {
         const arr = [...wc[ty][w].entries()].sort((x, y) => y[1] - x[1] || (prev.get(x[0]) || 1e9) - (prev.get(y[0]) || 1e9) || items[y[0]].plays - items[x[0]].plays);
         const cur = new Map();
-        const rows = arr.slice(0, settings.size).map(([i, c], k) => {
+        const rows = arr.slice(0, LIM).map(([i, c], k) => {
           const pos = k + 1, pp = prev.get(i) || 0;
           let st2, d = 0;
           if (pp) { d = pp - pos; st2 = d > 0 ? 'up' : d < 0 ? 'down' : 'same'; } else st2 = wk[i] ? 're' : 'new';
-          wk[i]++;
-          if (!pk[i] || pos < pk[i]) pk[i] = pos;
-          if (pos === 1) { n1[i]++; if (f1[i] < 0) f1[i] = w; }
+          if (pos <= SZ) {
+            wk[i]++;
+            if (!pk[i] || pos < pk[i]) pk[i] = pos;
+            if (pos === 1) { n1[i]++; if (f1[i] < 0) f1[i] = w; }
+          }
           cur.set(i, pos);
           return { i, c, pos, prev: pp, s: st2, d, peak: pk[i], wks: wk[i], w1: n1[i] };
         });
@@ -283,8 +286,8 @@ function rebuild() {
   for (const ty of ['t', 'l', 'a']) {
     const cur = new Map(), old = new Map(), ix = idxOf[ty], items = lists[ty];
     for (let j = n - 1; j >= 0 && ts[j] >= c60; j--) { const i = ix[j]; if (i < 0) continue; bump(ts[j] >= c30 ? cur : old, i); }
-    const oldRank = new Map([...old.entries()].sort((x, y) => y[1] - x[1]).slice(0, settings.size).map(([i], k) => [i, k + 1]));
-    const rows = [...cur.entries()].sort((x, y) => y[1] - x[1] || items[y[0]].plays - items[x[0]].plays).slice(0, settings.size).map(([i, c], k) => {
+    const oldRank = new Map([...old.entries()].sort((x, y) => y[1] - x[1]).slice(0, LIM).map(([i], k) => [i, k + 1]));
+    const rows = [...cur.entries()].sort((x, y) => y[1] - x[1] || items[y[0]].plays - items[x[0]].plays).slice(0, LIM).map(([i, c], k) => {
       const pos = k + 1, pp = oldRank.get(i) || 0, d = pp ? pp - pos : 0;
       return { i, c, pos, prev: pp, d, s: pp ? (d > 0 ? 'up' : d < 0 ? 'down' : 'same') : (old.has(i) ? 're' : 'new') };
     });
@@ -483,7 +486,10 @@ function vCharts() {
     : `<span><b>${fmt(first.c)}</b> plays</span><span>${mvHtml(first)}</span><span>${P.w1(first.w1)}</span><span>${P.wks(first.wks)}</span>`;
   html += `<article class="hero">${thumb(ty, first.i)}<div><div class="no">#1 ${P.no1}</div><h3>${esc(it.name)}</h3>${ty !== 'a' ? `<div class="by">${esc(sub(ty, first.i))}</div>` : ''}
     <div class="meta">${meta}</div></div>${pen(ty, first.i)}</article>`;
-  html += `<ol class="list">${rest.map(r => chartRow(ty, r, P.em)).join('')}</ol>`;
+  const sz = settings.size, extra = wk.rows.length > sz;
+  const em = r => r.pos > sz && !r.peak ? `fora do top ${sz} até aqui` : P.em(r);
+  html += `<ol class="list">${rest.filter(r => st.more || r.pos <= sz).map(r => chartRow(ty, r, em)).join('')}</ol>`;
+  if (extra) html += `<button class="more" type="button" data-act="cmore">${st.more ? `Ver só o top ${sz}` : `Ver mais (até o #${wk.rows.length})`}</button>`;
   return html;
 }
 function chartRow(ty, r, em = r2 => `pico #${r2.peak} · ${r2.wks} sem.`) {
@@ -1018,6 +1024,7 @@ document.addEventListener('click', e => {
     case 'wprev': { const P = perInfo(); if (P.key) st[P.key] = Math.max(0, P.i - 1); render(); break; }
     case 'wnext': { const P = perInfo(); if (P.key) st[P.key] = Math.min(P.P - 1, P.i + 1); render(); break; }
     case 'live': { const P = perInfo(); if (P.key) st[P.key] = P.P - 1; render(); break; }
+    case 'cmore': { const y = window.scrollY; st.more = !st.more; render(); if (!st.more) window.scrollTo(0, 0); else window.scrollTo(0, y); break; }
     case 'recall': st.recAll = !st.recAll; render(); break;
     case 'certall': st.certAll = !st.certAll; render(); break;
     case 'colsave': saveCollage(); break;
