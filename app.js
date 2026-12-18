@@ -25,7 +25,93 @@ const settings = { ...DEF, ...LS.get('settings', {}) };
 settings.cert = { ...DEF.cert, ...(settings.cert || {}) };
 const rules = { artist: {}, track: {}, album: {}, ...LS.get('rules', {}) };
 const saveSettings = () => LS.set('settings', settings);
-const saveRules = () => LS.set('rules', rules);
+const saveRules = (fromCloud) => { LS.set('rules', rules); if (!fromCloud && !DEMO) { cloud.at = Date.now(); LS.set('rulesAt', cloud.at); cloudPushSoon(); } };
+
+/* ---------- regras na nuvem (rules.json no GitHub) ---------- */
+const REPO = 'marcotuliodequeiroz/meus-charts', RFILE = 'rules.json';
+const GH = `https://api.github.com/repos/${REPO}`;
+const cloud = { token: LS.get('ghToken', ''), sha: LS.get('ghSha', null), at: LS.get('rulesAt', 0), pulled: LS.get('ghPulled', 0), pushed: LS.get('ghPushed', 0), err: '', busy: false, timer: 0 };
+const b64enc = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64dec = c => new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\s/g, '')), ch => ch.charCodeAt(0)));
+const ghHead = () => ({ Accept: 'application/vnd.github+json', ...(cloud.token ? { Authorization: 'Bearer ' + cloud.token } : {}) });
+const cloudJson = () => JSON.stringify({ app: 'soldier-charts', version: 1, updatedAt: cloud.at, autoClean: settings.autoClean, rules }, null, 1);
+async function cloudGet() {
+  const r = await fetch(`${GH}/contents/${RFILE}?ref=main&t=${Date.now()}`, { headers: ghHead(), cache: 'no-store' });
+  if (r.status === 404) return null;
+  if (r.status === 401) throw new Error('auth');
+  if (!r.ok) throw new Error('http ' + r.status);
+  const j = await r.json();
+  return { sha: j.sha, data: JSON.parse(b64dec(j.content || '')) };
+}
+async function cloudPull(quiet) {
+  if (DEMO) return false;
+  try {
+    const got = await cloudGet();
+    cloud.pulled = Date.now(); LS.set('ghPulled', cloud.pulled); cloud.err = '';
+    if (!got) { if (cloud.token && countRules()) cloudPushSoon(0); return false; }
+    cloud.sha = got.sha; LS.set('ghSha', got.sha);
+    const d = got.data, rAt = +d.updatedAt || 0;
+    if (rAt > cloud.at) {
+      for (const kind of ['artist', 'track', 'album']) rules[kind] = { ...(d.rules?.[kind] || {}) };
+      if (typeof d.autoClean === 'boolean') { settings.autoClean = d.autoClean; saveSettings(); }
+      cloud.at = rAt; LS.set('rulesAt', rAt); saveRules(true);
+      rebuild(); render(); if (!sheet.hidden) renderSheet();
+      if (!quiet) toast('Regras atualizadas pelo GitHub.');
+      return true;
+    }
+    if (rAt < cloud.at && cloud.token) cloudPushSoon(0);
+    return false;
+  } catch (e) {
+    cloud.err = e.message === 'auth' ? 'A chave do GitHub não vale mais. Cole uma nova.' : 'Sem conexão com o GitHub agora.';
+    return false;
+  }
+}
+function cloudPushSoon(ms = 1500) { if (!cloud.token || DEMO) return; clearTimeout(cloud.timer); cloud.timer = setTimeout(cloudPush, ms); }
+async function cloudPush(retry) {
+  if (!cloud.token) return;
+  if (cloud.busy) { cloudPushSoon(); return; }
+  cloud.busy = true;
+  try {
+    const body = { message: 'Regras atualizadas pelo Soldier Charts', content: b64enc(cloudJson()), branch: 'main' };
+    if (cloud.sha) body.sha = cloud.sha;
+    const r = await fetch(`${GH}/contents/${RFILE}`, { method: 'PUT', headers: { ...ghHead(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if ((r.status === 409 || r.status === 422) && !retry) {
+      const got = await cloudGet().catch(() => null); cloud.sha = got?.sha || null; cloud.busy = false; return cloudPush(true);
+    }
+    if (r.status === 401 || r.status === 403) throw new Error('auth');
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    cloud.sha = j.content?.sha || null; LS.set('ghSha', cloud.sha);
+    cloud.pushed = Date.now(); LS.set('ghPushed', cloud.pushed); cloud.err = '';
+  } catch (e) {
+    cloud.err = e.message === 'auth' ? 'O GitHub recusou a chave. Confira se ela pode editar o repositório meus-charts.' : 'Não deu para enviar as regras. Tento de novo na próxima mudança.';
+    toast(cloud.err, true);
+  } finally { cloud.busy = false; if (!sheet.hidden && st.sheet === 'regras') renderSheet(); }
+}
+async function cloudConnect(tok) {
+  tok = (tok || '').trim(); if (!tok) { toast('Cole a chave primeiro.', true); return; }
+  try {
+    const r = await fetch(GH, { headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+    if (!r.ok) throw new Error();
+    const j = await r.json();
+    if (!j.permissions?.push) { toast('Essa chave só lê. Ela precisa de Contents: Read and write.', true); return; }
+  } catch { toast('O GitHub não aceitou essa chave.', true); return; }
+  cloud.token = tok; LS.set('ghToken', tok); cloud.err = '';
+  await cloudPull(true);
+  await cloudPush();
+  renderSheet(); toast('Conectado. As regras deste aparelho agora vão para o GitHub.');
+}
+function cloudCard() {
+  const ago = t => t ? when(Math.floor(t / 1000)) : 'nunca';
+  const err = cloud.err ? `<p class="note" style="color:var(--down)">${esc(cloud.err)}</p>` : '';
+  if (cloud.token) return `<section class="card"><h2>GitHub<small>conectado</small></h2><p class="note">Cada regra criada ou apagada aqui vai sozinha para o GitHub. O iPhone recebe quando você abre o app.</p><p class="note">Último envio: ${esc(ago(cloud.pushed))}</p>${err}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="ghost" type="button" data-act="ghpush">Enviar agora</button><button class="ghost danger" type="button" data-act="ghoff">Desconectar</button></div></section>`;
+  return `<section class="card"><h2>GitHub</h2><p class="note">Este aparelho recebe as regras do GitHub sozinho, toda vez que você abre o app. Última busca: ${esc(ago(cloud.pulled))}.</p>${err}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="ghost" type="button" data-act="ghpull">Buscar agora</button></div>
+    <p class="note" style="margin-top:14px">Para criar regras neste aparelho e mandar para o GitHub, cole a sua chave:</p>
+    <label class="field"><span>Chave do GitHub</span><input id="ghTok" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_..."></label>
+    <button class="primary" type="button" data-act="ghon">Conectar</button></section>`;
+}
 const st = { tab: 'charts', ctype: 't', week: null, rtype: 't', ctype2: 't', ytype: 't', year: null, recAll: false, certAll: false, col: { period: '30', kind: 'l', grid: 9, fmt: 'story', names: true, plays: false }, ...LS.get('ui', {}) };
 if (![6, 9, 25, 50].includes(st.col.grid)) st.col.grid = st.col.grid === 5 ? 25 : 9;
 const saveUi = () => { const { tab, ctype, rtype, ctype2, ytype, year, col } = st; LS.set('ui', { tab, ctype, rtype, ctype2, ytype, year, col }); };
@@ -657,7 +743,8 @@ function renderSheet() {
       ${grp('Artistas', rules.artist, r => r.from, r => r.to, 'artist')}
       ${grp('Músicas', rules.track, r => `${r.from?.t ?? ''} · ${r.from?.a ?? ''}`, r => `${r.t} · ${r.a}`, 'track')}
       ${grp('Álbuns', rules.album, r => `${r.from?.t ?? ''} · ${r.from?.a ?? ''}`, r => `${r.t} · ${r.a}`, 'album')}
-      <section class="card"><h2>Backup das regras</h2><p class="note">As regras ficam salvas neste aparelho. Guarde uma cópia para não perder.</p>
+      ${cloudCard()}
+      <section class="card"><h2>Backup das regras</h2><p class="note">Uma cópia em arquivo, se quiser guardar.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="ghost" type="button" data-act="rexport">Baixar backup</button><button class="ghost" type="button" data-act="rcopy">Copiar</button><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Importar<input id="rimport" type="file" accept="application/json,.json" hidden></label></div></section>`;
   } else if (p === 'ajustes') {
     const th = settings.cert;
@@ -793,7 +880,7 @@ async function importFile(file) {
     bar(0.85, 'Salvando neste aparelho…');
     await saveStore();
     rebuild(); st.week = null; closeSheet(); render();
-    toast(added ? `${fmt(added)} scrobbles novos. Regras aplicadas.` : 'Tudo em dia. Nenhum scrobble novo nesse arquivo.');
+    cloudPull(true); toast(added ? `${fmt(added)} scrobbles novos. Regras aplicadas.` : 'Tudo em dia. Nenhum scrobble novo nesse arquivo.');
   } catch (e) {
     toast(e.message || 'Não deu para importar o arquivo.', true);
   } finally {
@@ -876,6 +963,10 @@ document.addEventListener('click', e => {
       rebuild(); render(); closeSheet(); toast('Scrobbles apagados deste aparelho. As regras continuam salvas.');
       break;
     case 'rexport': { const blob = new Blob([exportRules()], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'soldier-charts-regras.json'; document.body.appendChild(a); a.click(); a.remove(); break; }
+    case 'ghon': cloudConnect($('#ghTok')?.value); break;
+    case 'ghoff': cloud.token = ''; LS.set('ghToken', ''); renderSheet(); toast('Desconectado. Este aparelho volta a só receber as regras.'); break;
+    case 'ghpush': cloudPush().then(() => !cloud.err && toast('Regras enviadas.')); break;
+    case 'ghpull': cloudPull().then(ch => { if (!ch && !cloud.err) toast('As regras já estão em dia.'); renderSheet(); }); break;
     case 'rcopy': navigator.clipboard?.writeText(exportRules()).then(() => toast('Regras copiadas.'), () => toast('Não deu para copiar.', true)); break;
   }
 });
@@ -892,7 +983,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'colPeriod') { st.col.period = t.value; saveUi(); render(); }
   else if (t.id === 'colNames') { st.col.names = t.checked; saveUi(); drawCollage(); }
   else if (t.id === 'colPlays') { st.col.plays = t.checked; saveUi(); drawCollage(); }
-  else if (t.id === 'acToggle') { settings.autoClean = t.checked; saveSettings(); rebuild(); render(); renderSheet(); toast(t.checked ? 'Limpeza automática ligada.' : 'Limpeza automática desligada.'); }
+  else if (t.id === 'acToggle') { settings.autoClean = t.checked; saveSettings(); saveRules(); rebuild(); render(); renderSheet(); toast(t.checked ? 'Limpeza automática ligada.' : 'Limpeza automática desligada.'); }
   else if (t.id === 'rimport' && t.files?.[0]) { t.files[0].text().then(importRules); }
   else if ((t.id === 'impFile' || t.id === 'impFile2') && t.files?.[0]) { importFile(t.files[0]); t.value = ''; }
 });
@@ -979,5 +1070,6 @@ function makeDemo() {
   if (DEMO) { try { await document.fonts.load('700 24px "Inter Tight"'); } catch { /* ok */ } makeDemo(); }
   else { try { await loadStore(); } catch { RAW = []; } }
   rebuild(); render();
+  if (!DEMO) { cloudPull(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - cloud.pulled > 30000) cloudPull(); }); }
 })();
 })();
