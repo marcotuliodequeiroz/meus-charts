@@ -27,7 +27,7 @@ h1,h2,h3{font-family:var(--head);margin:0;line-height:1.08;letter-spacing:-.01em
 /* topo */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 16px 10px;background:rgba(14,18,34,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;flex:1}
-.logo{width:36px;height:36px;border-radius:10px;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
+.logo{width:36px;height:36px;border-radius:10px;flex:none}
 .brand b{display:block;font-family:var(--head);font-size:19px;line-height:1.1;font-weight:800}
 .brand small{display:block;color:var(--mut);font-size:13px}
 .sync{display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:20px;background:var(--acc);color:#fff;font-weight:700;font-size:15px}
@@ -209,3 +209,5 @@ main{max-width:760px;margin:0 auto;padding:0 16px}
 .steps p b{display:inline;font:inherit;font-weight:700;color:var(--ink);padding:0}
 .steps li:nth-child(2) p{margin-bottom:0}
 .steps .primary{text-decoration:none;cursor:pointer}
+.brand b{white-space:nowrap}
+@media (max-width:420px){.top{gap:8px;padding-left:12px;padding-right:12px}.brand{gap:8px}.logo{width:32px;height:32px}.brand b{font-size:17px}.sync{padding:0 12px;font-size:14px;gap:6px}}

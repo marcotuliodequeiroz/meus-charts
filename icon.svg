@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#151a33"/>
+  <circle cx="256" cy="300" r="214" fill="#8f1f45"/>
+  <!-- túnica -->
+  <path d="M96 512c6-92 64-146 160-146s154 54 160 146z" fill="#d6372f"/>
+  <path d="M206 372h100l-14 42h-72z" fill="#111633"/>
+  <rect x="160" y="378" width="54" height="22" rx="11" fill="#f2c14e"/>
+  <rect x="298" y="378" width="54" height="22" rx="11" fill="#f2c14e"/>
+  <circle cx="256" cy="440" r="9" fill="#f2c14e"/>
+  <circle cx="256" cy="476" r="9" fill="#f2c14e"/>
+  <rect x="156" y="494" width="200" height="18" fill="#f4f1ea"/>
+  <!-- pescoço e rosto -->
+  <rect x="232" y="330" width="48" height="44" fill="#e9b892"/>
+  <path d="M178 250c0 70 34 112 78 112s78-42 78-112z" fill="#f3c9a8"/>
+  <!-- cabelo -->
+  <path d="M176 246c-6 46 0 84 16 104l14-6c-10-24-12-58-8-98z" fill="#b97a3c"/>
+  <path d="M336 246c6 46 0 84-16 104l-14-6c10-24 12-58 8-98z" fill="#b97a3c"/>
+  <!-- olhos, bochechas, sorriso -->
+  <circle cx="226" cy="284" r="9" fill="#2a1a17"/>
+  <circle cx="286" cy="284" r="9" fill="#2a1a17"/>
+  <circle cx="210" cy="314" r="13" fill="#f29a9a" opacity=".7"/>
+  <circle cx="302" cy="314" r="13" fill="#f29a9a" opacity=".7"/>
+  <path d="M240 322q16 14 32 0" fill="none" stroke="#7a2c2a" stroke-width="7" stroke-linecap="round"/>
+  <!-- chapéu de pele -->
+  <path d="M164 262c-14-104 30-196 92-196s106 92 92 196c-28 10-62 14-92 14s-64-4-92-14z" fill="#121018"/>
+  <path d="M214 100c-22 26-34 74-30 126" fill="none" stroke="#2c2733" stroke-width="12" stroke-linecap="round"/>
+  <!-- jugular dourada -->
+  <path d="M172 262c8 54 38 92 84 96 46-4 76-42 84-96" fill="none" stroke="#f2c14e" stroke-width="9" stroke-linecap="round"/>
+</svg>

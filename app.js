@@ -1,4 +1,4 @@
-/* Meus Charts: charts semanais, recordes, certificados, Year End e colagens a partir do Last.fm.
+/* Soldier Charts: charts semanais, recordes, certificados, Year End e colagens a partir do Last.fm.
    Os dados ficam só neste aparelho (IndexedDB + localStorage). */
 (() => {
 'use strict';
@@ -543,7 +543,7 @@ async function drawCollage() {
     }
   });
   if (!items.length) { g.fillStyle = '#9ea5c2'; g.font = '600 40px "Inter", sans-serif'; g.fillText('Nada nesse período', 60, Ly.gy + 120); }
-  if (c.fmt === 'story') { g.fillStyle = '#6f7696'; g.font = '600 30px "Inter", sans-serif'; g.fillText('Meus Charts · dados do Last.fm', 60, Math.min(F.h - 150, Ly.gy + Ly.r * tile + 80)); }
+  if (c.fmt === 'story') { g.fillStyle = '#6f7696'; g.font = '600 30px "Inter", sans-serif'; g.fillText('Soldier Charts · dados do Last.fm', 60, Math.min(F.h - 150, Ly.gy + Ly.r * tile + 80)); }
   let blob = null;
   try { blob = await new Promise(r => cv.toBlob(r, 'image/png')); } catch { blob = null; }
   if (tok !== colTok) return;
@@ -707,7 +707,7 @@ function saveRuleEdit() {
   r.at = Date.now();
   closeModal(); saveRules(); rebuild(); render(); renderSheet(); toast('Regra atualizada.');
 }
-function exportRules() { return JSON.stringify({ app: 'meus-charts', version: 1, exported: new Date().toISOString(), autoClean: settings.autoClean, rules }, null, 2); }
+function exportRules() { return JSON.stringify({ app: 'soldier-charts', version: 1, exported: new Date().toISOString(), autoClean: settings.autoClean, rules }, null, 2); }
 function importRules(text) {
   let j; try { j = JSON.parse(text); } catch { toast('Arquivo inválido', true); return; }
   const r = j.rules || j; let n = 0;
@@ -875,7 +875,7 @@ document.addEventListener('click', e => {
       txn('chunks', 'readwrite', s => s.clear()).then(() => txn('meta', 'readwrite', s => s.clear())).catch(() => {});
       rebuild(); render(); closeSheet(); toast('Scrobbles apagados deste aparelho. As regras continuam salvas.');
       break;
-    case 'rexport': { const blob = new Blob([exportRules()], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'meus-charts-regras.json'; document.body.appendChild(a); a.click(); a.remove(); break; }
+    case 'rexport': { const blob = new Blob([exportRules()], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'soldier-charts-regras.json'; document.body.appendChild(a); a.click(); a.remove(); break; }
     case 'rcopy': navigator.clipboard?.writeText(exportRules()).then(() => toast('Regras copiadas.'), () => toast('Não deu para copiar.', true)); break;
   }
 });

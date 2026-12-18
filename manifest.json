@@ -1,6 +1,6 @@
 {
-  "name": "Meus Charts",
-  "short_name": "Meus Charts",
+  "name": "Soldier Charts",
+  "short_name": "Soldier Charts",
   "description": "Charts semanais, recordes, certificados e colagens a partir do Last.fm.",
   "start_url": "./",
   "scope": "./",
