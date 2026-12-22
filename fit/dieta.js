@@ -371,6 +371,8 @@ async function web(q){
   const seen=new Set(),out=[],tq=toks(q);
   for(const p of hits){const f=produto(p);if(!f)continue;const k=key(f.n)+Math.round(f.b[0]);if(seen.has(k))continue;seen.add(k);
     const c=tq.filter(x=>f.t.some(y=>like(x,y)>=.8)).length/tq.length;if(c>=.5||hits.length===1)out.push([c,f])}
+  /* cadastro com valor da porção no lugar dos 100 g destoa dos outros: vai para o fim */
+  if(out.length>3){const ks=out.map(x=>x[1].b[0]).sort((a,b)=>a-b),md=ks[ks.length>>1];for(const x of out)if(x[1].b[0]<.5*md||x[1].b[0]>2*md)x[0]-=1}
   return out.sort((a,b)=>b[0]-a[0]).slice(0,8).map(x=>x[1]);
 }
 root.Dieta={load,parse,montar,frase,search,calc,parseCode,meuAlimento,web,fold,key,nf,F,BY,_:{lerNumero,itens,pedacos,produto}};

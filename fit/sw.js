@@ -1,6 +1,6 @@
 /* Fit Marco: guarda os arquivos do app para abrir sem internet. Com internet, a versão nova sempre vem primeiro. */
-const C='fit-marco-1';
-const FILES=['./','manifest.json','icon-180.png','icon-192.png','dieta.js?v=1','alimentos.js?v=1','barlow-condensed-latin-600-normal.woff2','barlow-condensed-latin-800-normal.woff2','barlow-condensed-latin-800-italic.woff2','../fonts/inter-latin-wght-normal.woff2'];
+const C='fit-marco-2';
+const FILES=['./','manifest.json','icon-180.png','icon-192.png','dieta.js?v=2','alimentos.js?v=2','barlow-condensed-latin-600-normal.woff2','barlow-condensed-latin-800-normal.woff2','barlow-condensed-latin-800-italic.woff2','../fonts/inter-latin-wght-normal.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.allSettled(FILES.map(f=>c.add(new Request(f,{cache:'no-cache'}))))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('fit-marco-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
