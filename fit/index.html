@@ -66,8 +66,11 @@ h1,h2,h3{font-family:var(--h);font-weight:800;line-height:1.05;margin:0}
 .hero h2{font-size:34px;padding-bottom:6px}
 .hero .meta{color:var(--mu);margin:0 0 16px}
 .rot{display:flex;gap:6px;margin-bottom:18px}
-.rot span{flex:1;text-align:center;font-family:var(--h);font-weight:800;font-size:18px;padding:5px 0;border-radius:10px;background:var(--s2);color:var(--mu)}
-.rot span.on{background:var(--c);color:#0B0C0E}
+.chk{width:100%;min-height:58px;font-size:19px}
+.chk.ok{background:color-mix(in srgb,var(--c) 18%,var(--s2));color:var(--c)}
+.hero .row2 .ghost{flex:1}
+.rot button{flex:1;min-height:40px;text-align:center;font-family:var(--h);font-weight:800;font-size:18px;padding:5px 0;border-radius:10px;background:var(--s2);color:var(--mu)}
+.rot button.on{background:var(--c);color:#0B0C0E}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 26px;border-radius:999px;background:var(--lime);color:#0B0C0E;font-weight:700;font-size:17px}
 .ghost{min-height:50px;padding:0 22px;border-radius:999px;border:1px solid var(--ln);font-weight:600}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
@@ -105,7 +108,8 @@ button.card{text-align:left;width:100%}
     <div class="big"><span class="lt" id="hL">A</span><h2 id="hN"></h2></div>
     <p class="meta" id="hM"></p>
     <div class="rot" id="hRot"></div>
-    <div class="row2" style="margin-top:0"><button class="btn" id="hGo">Começar treino</button><button class="ghost" id="hX">Fiz outra modalidade</button></div>
+    <button class="btn chk" id="hCk">Fazer check-in</button>
+    <div class="row2"><button class="ghost" id="hGo">Ver exercícios</button><button class="ghost" id="hX">Outra modalidade</button></div>
   </div>
   <div class="grid2">
     <button class="card" id="cPeso"><div class="lab">Peso</div><div class="num" id="pNum">–</div><div class="sub" id="pSub">Toque pra registrar</div></button>
@@ -381,14 +385,14 @@ function week(){const d=parse(TODAY);d.setDate(d.getDate()-((d.getDay()+6)%7));r
 /* ---------- HOJE ---------- */
 function rHoje(){
   $('#today').textContent=fmtD(TODAY);
-  const w=todayW(),p=plan()[w],t=S.sessions[TODAY],dn=isDone(t);
+  const t=S.sessions[TODAY],dn=isDone(t),w=(!dn&&U.hw)||todayW(),p=plan()[w];
   $('#hero').style.setProperty('--c',col(w));
   $('#hLab').textContent=dn?'Treino de hoje · feito':'Treino de hoje';
   $('#hL').textContent=w;$('#hN').textContent=p.name;
   const ns=p.ex.reduce((a,e)=>a+(num(e.s)||0),0);
-  $('#hM').textContent=dn?stats(t).sets+' séries registradas hoje':p.ex.length+' exercícios · '+ns+' séries';
-  $('#hRot').innerHTML=L.split('').map(k=>`<span class="${k===w?'on':''}">${k}</span>`).join('');
-  $('#hGo').textContent=dn?'Ver registro':(t?'Continuar treino':'Começar treino');
+  $('#hM').textContent=dn?(stats(t).sets?stats(t).sets+' séries registradas hoje':'Presença marcada'):p.ex.length+' exercícios · '+ns+' séries';
+  $('#hRot').innerHTML=L.split('').map(k=>`<button class="${k===w?'on':''}" data-hw="${k}" aria-pressed="${k===w}" aria-label="Treino ${k}">${k}</button>`).join('');
+  $('#hCk').textContent=dn?'✓ Check-in feito':'Fazer check-in';$('#hCk').classList.toggle('ok',dn);
   const ws=wList(),lw=ws[ws.length-1],pw=ws[ws.length-2];
   $('#pNum').innerHTML=lw?esc(fmtN(num(lw.kg)))+'<small>kg</small>':'–';
   if(lw&&pw){const dl=num(lw.kg)-num(pw.kg);$('#pSub').innerHTML=`<span class="${dl>=0?'up':'dn'}">${dl>=0?'+':''}${esc(fmtN(dl))} kg</span> desde ${esc(fmtS(pw.date))}`}
@@ -402,7 +406,7 @@ function rHoje(){
   const rc=feed(()=>true).slice(0,5);
   $('#recent').innerHTML=rc.length?rc.map(rowOf).join(''):'<p class="empty">Nenhum treino registrado ainda. O primeiro é o mais importante.</p>';
 }
-function sesRow(d){const s=S.sessions[d],st=stats(s);const nm=(plan()[s.w]||{}).name||'';return `<button class="ses" data-day="${d}" style="--c:${col(s.w)}"><span class="badge">${esc(s.w)}</span><div><b>${esc(nm)}</b><span class="sub">${fmtD(d)} · ${st.sets} séries${st.vol?' · '+fmtN(Math.round(st.vol),0)+' kg':''}</span></div></button>`}
+function sesRow(d){const s=S.sessions[d],st=stats(s);const nm=(plan()[s.w]||{}).name||'';return `<button class="ses" data-day="${d}" style="--c:${col(s.w)}"><span class="badge">${esc(s.w)}</span><div><b>${esc(nm)}</b><span class="sub">${fmtD(d)}${st.sets?' · '+st.sets+' séries':' · check-in'}${st.vol?' · '+fmtN(Math.round(st.vol),0)+' kg':''}</span></div></button>`}
 
 /* ---------- TREINO ---------- */
 function rTreino(){
@@ -509,7 +513,7 @@ function rSheet(){
   const d=U.sheet;if(!d)return;const s=S.sessions[d],on=isDone(s);
   let h=`<h2 id="shT">${esc(fmtD(d))}</h2><p class="lab" style="margin-top:10px">Musculação</p>`;
   if(on){const p=plan()[s.w]||{name:''},st=stats(s);
-    h+=`<p class="sub">Treino <b style="color:${col(s.w)}">${esc(s.w)} · ${esc(p.name)}</b> · ${st.sets} séries${st.vol?' · '+fmtN(Math.round(st.vol),0)+' kg de volume':''}</p>`;
+    h+=`<p class="sub">Treino <b style="color:${col(s.w)}">${esc(s.w)} · ${esc(p.name)}</b>${st.sets?' · '+st.sets+' séries':''}${st.vol?' · '+fmtN(Math.round(st.vol),0)+' kg de volume':''}</p>`;
     const ks=Object.keys(s.sets||{}).filter(k=>(s.sets[k]||[]).some(x=>x&&(x.kg||x.r)));
     h+=ks.length?`<div class="dl">${ks.map(k=>`<div><b>${esc(exName(k,s))}</b><span>${setsTxt(s.sets[k])}</span></div>`).join('')}</div>`:'<p class="empty">Presença marcada, sem cargas anotadas.</p>';
     if(s.note)h+=`<div class="dl"><div><b>Anotação</b><span>${esc(s.note)}</span></div></div>`;
@@ -546,7 +550,9 @@ function toggleX(d,t){const items=xItems(d).map(x=>({t:String(x.t),min:String(x.
 $('#hX').addEventListener('click',()=>openDay(TODAY));
 $('#shB').addEventListener('submit',e=>{e.preventDefault();const t=$('#xNew').value.trim().replace(/\s+/g,' ');if(!t){toast('Digite o nome da modalidade');return}U.xnew=false;if(!xItems(U.sheet).some(x=>x.t===t))toggleX(U.sheet,t);else rSheet()});
 $('#shB').addEventListener('input',e=>{const t=e.target;if(t.dataset.xmin==null)return;const d=U.sheet,items=xItems(d).map(x=>({t:String(x.t),min:String(x.min||'')}));const i=+t.dataset.xmin;if(!items[i])return;items[i].min=t.value.replace(/\D/g,'').slice(0,3);S.extras[d]={date:d,items};saveX(d)});
-$('#hGo').addEventListener('click',()=>{U.date=TODAY;U.w=todayW();U.edit=false;show('treino')});
+$('#hRot').addEventListener('click',e=>{const b=e.target.closest('[data-hw]');if(!b)return;const k=b.dataset.hw;if(isDone(S.sessions[TODAY])){const s=sess(TODAY,k);if(s.w===k)return;s.w=k;s.ts=Date.now();saveS(TODAY);toast('Check-in trocado para o treino '+k)}else U.hw=k;renderAll()});
+$('#hCk').addEventListener('click',()=>{if(isDone(S.sessions[TODAY])){openDay(TODAY);return}const w=U.hw||todayW(),s=sess(TODAY,w);s.w=w;s.done=true;s.ts=Date.now();U.hw=null;saveS(TODAY);toast('Check-in feito: treino '+w);renderAll()});
+$('#hGo').addEventListener('click',()=>{U.date=TODAY;U.w=(!isDone(S.sessions[TODAY])&&U.hw)||todayW();U.edit=false;show('treino')});
 $('#cPeso').addEventListener('click',()=>{show('evo');setTimeout(()=>$('#pw').focus(),50)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b&&!b.disabled)openDay(b.dataset.day)});
 $('#scrim').addEventListener('click',closeSheet);$('#shX').addEventListener('click',closeSheet);
