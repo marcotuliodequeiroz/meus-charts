@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#C8FF2E"/>
+<circle cx="290" cy="250" r="205" fill="#DDFF7E"/>
+<g stroke="#17130F" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+<!-- braço direito do quadro, na cintura -->
+<path d="M408 372C452 384 474 420 480 530L400 530Z" fill="#DB9A6C"/>
+<!-- braço flexionado -->
+<path d="M212 388C160 424 92 424 58 384C34 354 38 306 52 262L70 178L128 186L122 268C120 286 122 296 128 304C154 280 196 290 226 332Z" fill="#E8AB7C"/>
+<path d="M128 304C120 316 108 322 94 322" fill="none"/>
+<path d="M150 392C170 388 184 380 196 368" fill="none" stroke-width="7"/>
+<!-- punho -->
+<path d="M62 188C44 160 48 116 78 104C108 92 146 100 152 124C158 152 150 184 128 194Z" fill="#E8AB7C"/>
+<path d="M88 134C108 128 130 128 150 134M94 160C112 154 132 154 150 158" fill="none" stroke-width="7"/>
+<!-- tronco -->
+<path d="M196 530L200 388C220 352 256 340 282 336L352 336C384 342 420 352 430 392L426 530Z" fill="#E8AB7C"/>
+<path d="M188 530C200 470 212 420 232 348L262 338C266 398 366 398 372 338L400 346C412 420 424 470 434 530Z" fill="#E5332F"/>
+<!-- pescoço -->
+<path d="M270 290L268 346C284 372 350 372 364 346L362 290Z" fill="#CF8C5E"/>
+<!-- orelhas -->
+<path d="M222 200C196 188 188 238 220 250Z" fill="#E8AB7C"/>
+<path d="M410 200C436 188 444 238 412 250Z" fill="#E8AB7C"/>
+<!-- rosto -->
+<path d="M220 150C222 96 410 96 412 150L412 238C410 296 366 334 316 334C266 334 222 296 220 238Z" fill="#F0B688"/>
+</g>
+<!-- barba -->
+<path d="M217 196C228 206 232 222 238 238C250 250 272 236 292 230C308 225 324 225 340 230C360 236 382 250 394 238C400 222 404 206 415 196L416 246C412 312 364 348 316 348C268 348 220 312 216 246Z" fill="#1D1714"/>
+<path d="M286 264C304 256 328 256 346 264C340 286 292 286 286 264Z" fill="#fff"/>
+<path d="M284 262C304 254 328 254 348 262" fill="none" stroke="#C96A5A" stroke-width="7" stroke-linecap="round"/>
+<!-- cabelo -->
+<path d="M214 200C200 128 224 72 296 62C366 50 432 84 418 200C410 184 406 166 402 146C360 130 282 126 236 146C228 164 224 184 214 200Z" fill="#1D1714"/>
+<path d="M256 96C280 82 312 78 342 82" fill="none" stroke="#4A3B33" stroke-width="9" stroke-linecap="round"/>
+<!-- sobrancelhas, olhos, nariz -->
+<g fill="none" stroke="#1D1714" stroke-linecap="round" stroke-linejoin="round">
+<path d="M246 168C260 158 278 158 294 166M338 166C354 158 372 158 386 168" stroke-width="13"/>
+<path d="M312 194C308 206 302 212 306 218C312 223 320 223 326 218" stroke-width="7" stroke="#B87548"/>
+</g>
+<ellipse cx="272" cy="195" rx="10" ry="12" fill="#1D1714"/><ellipse cx="360" cy="195" rx="10" ry="12" fill="#1D1714"/>
+<circle cx="276" cy="190" r="4" fill="#fff"/><circle cx="364" cy="190" r="4" fill="#fff"/>
+<!-- fone -->
+<path d="M208 214L208 240" stroke="#17130F" stroke-width="20" stroke-linecap="round"/><path d="M208 214L208 240" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+</svg>
