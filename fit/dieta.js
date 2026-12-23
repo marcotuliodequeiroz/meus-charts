@@ -140,7 +140,7 @@ const ME=[
  ['ch',/^cachos?\b/,'cacho','cachos',100],
  ['gt',/^gotas?\b/,'gota','gotas',.05]
 ];
-const MI={};for(const m of ME)if(!MI[m[0]])MI[m[0]]=m;
+const MI={me:['me',null,'metade','metades',50]};for(const m of ME)if(!MI[m[0]])MI[m[0]]=m;   // metade: medida padrão de abacate e mamão
 const PESO=/^(kg|quilos?|kilos?|gramas?|grs?|g|ml|mililitros?|litros?|l)\b/;
 const pesoF=w=>/^(kg|quil|kil)/.test(w)?['g',1000]:/^(ml|mili)/.test(w)?['ml',1]:/^l/.test(w)?['ml',1000]:['g',1];
 /* gramas de 1 medida de um alimento */
@@ -177,6 +177,7 @@ function lerNumero(s){            // lê um número no começo de s: {v,len}
   if(m){let v=+m[1].replace(',','.'),len=m[0].length;const e=s.slice(len).match(/^ e mei[ao]\b/);if(e){v+=.5;len+=e[0].length}return{v,len}}
   m=s.match(/^(meia duzia|uma duzia|duzia)\b/);if(m)return{v:m[1]==='meia duzia'?6:12,len:m[0].length};
   m=s.match(/^mei[ao]\b/);if(m)return{v:.5,len:m[0].length};
+  m=s.match(/^metade(?: d[eoa](?: (?:um[a]?|1))?)?\b/);if(m)return{v:.5,len:m[0].length};
   let v=0,len=0,ok=false;
   for(;;){const r=s.slice(len).match(ok?/^ (?:e )?([a-z]+)\b/:/^([a-z]+)\b/);if(!r)break;
     if(ok&&/^mei[ao]$/.test(r[1])&&/ e /.test(r[0])){v+=.5;len+=r[0].length;break}
@@ -375,5 +376,5 @@ async function web(q){
   if(out.length>3){const ks=out.map(x=>x[1].b[0]).sort((a,b)=>a-b),md=ks[ks.length>>1];for(const x of out)if(x[1].b[0]<.5*md||x[1].b[0]>2*md)x[0]-=1}
   return out.sort((a,b)=>b[0]-a[0]).slice(0,8).map(x=>x[1]);
 }
-root.Dieta={load,parse,montar,frase,search,calc,parseCode,meuAlimento,web,fold,key,nf,F,BY,_:{lerNumero,itens,pedacos,produto}};
+root.Dieta={load,parse,montar,medida:defaultM,frase,search,calc,parseCode,meuAlimento,web,fold,key,nf,F,BY,_:{lerNumero,itens,pedacos,produto}};
 })(typeof window!=='undefined'?window:globalThis);

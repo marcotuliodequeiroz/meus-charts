@@ -1,0 +1,388 @@
+# O que o app reconhece numa foto. Depois de mudar: python3 gerar.py (ver README do Fit Marco).
+# id em alimentos.js | família | descrições em inglês, separadas por ; | ajuste (0 = comum, -2 a -4 = raro) | porção típica na foto (3cs, 2fa, 40g; vazio = a padrão da tabela)
+# família "nada" = não é comida; "misto" = prato montado. Linhas com ~: parecidos que a foto não distingue, mostrados primeiro em "trocar".
+3|arroz|cooked white rice;steamed white rice;plain white rice|-0.15|
+1|arroz|cooked brown rice;whole grain brown rice|0.176|125g
+526|arroz|rice mixed with shredded dried beef;fried rice with meat|-3.274|
+527|arroz|rice and beans mixed together|-4.108|
+561|feijao|brown pinto beans in broth;cooked brown beans;stewed beans|-0.305|
+567|feijao|black beans in broth;cooked black beans;black bean stew|-0.013|
+540|feijao|feijoada, black bean stew with pork meat|-0.156|
+539|feijao|feijao tropeiro, beans mixed with cassava flour, bacon and egg|-2.353|
+577|feijao|cooked lentils;lentil stew|-1.375|
+u16057|feijao|cooked chickpeas;boiled garbanzo beans|-1.725|
+u20121|massa|spaghetti pasta;cooked penne pasta;pasta|-0.332|
+542|massa|spaghetti bolognese;pasta with meat tomato sauce|0.258|
+u20125|massa|whole wheat pasta|0.075|
+u22977|massa|lasagna;a slice of meat lasagna|0.269|
+136|massa|potato gnocchi with tomato sauce;gnocchi|-1.703|
+556|massa|yakisoba noodles with vegetables and meat;stir fried noodles|-0.774|
+39|massa|instant ramen noodles|-1.944|
+377|carne|grilled beef steak;a cooked steak;thin grilled beef cutlet|-0.073|
+381|carne|sliced picanha with a layer of fat;sliced roasted beef with fat cap|-0.216|
+384|carne|shredded beef;shredded dried meat|-0.962|
+363|carne|beef pot roast in gravy;braised beef chunks in brown sauce;beef stew|0.096|
+326|carne|cooked ground beef;minced meat|-0.178|4cs
+331|carne|meatballs;fried meatballs;small round dark meatballs|-0.364|100g
+347|carne|roasted beef ribs|-0.371|
+401|empanado|breaded fried beef cutlet;schnitzel|-1.18|
+356|carne|grilled beef liver with onions|-3.735|
+537|estrogonofe|beef stroganoff;strips of beef in creamy brown sauce;meat in creamy sauce|-0.395|
+538|estrogonofe|chicken stroganoff;chicken pieces in creamy orange sauce;chicken in creamy tomato sauce|0.008|
+410|frango|grilled chicken breast;sliced grilled chicken breast;grilled chicken fillet|0.148|
+403|frango|roast chicken;a roasted chicken|-0.933|
+396|frango|roasted chicken drumstick;chicken leg|-0.292|
+413|frango|roasted chicken thigh|0.225|
+391|frango|chicken wings|-0.961|
+404|frango|shredded cooked chicken;boiled chicken pieces|-0.17|
+541|frango|chicken stew in yellow sauce;chicken curry|-0.12|
+401|empanado|breaded fried chicken breast;fried chicken cutlet;fried chicken;crispy fried chicken pieces|0.244|
+u22974|empanado|chicken nuggets|-0.028|
+547|salada|chicken salad with mayonnaise and shredded carrots|-0.426|
+429|porco|grilled pork chop|-0.528|
+432|porco|sliced roast pork loin|-0.498|
+430|porco|barbecue pork ribs|0.054|
+435|porco|roasted pork leg, pulled pork|-0.221|
+423|linguica|grilled sausage;grilled pork sausage links|-0.06|
+u7939|linguica|hot dog sausages;boiled frankfurter sausage|-0.022|2un
+u10862|porco|fried bacon strips|0.26|3fa
+445|porco|fried pork rinds;pork crackling|-3.23|
+417|carne|grilled hamburger patty without bun|0.232|
+317|peixe|grilled salmon fillet|0.279|
+u15262|peixe|grilled white fish fillet;grilled tilapia fillet|0.163|
+308|peixe|fried breaded fish fillet;fried fish|-0.036|
+319|peixe|canned sardines;sardines|-1.42|
+277|peixe|canned tuna;flaked tuna|-0.396|
+284|peixe|cooked shrimp;prawns|-0.275|100g
+531|peixe|shrimp stew in coconut sauce|-2.249|
+280|peixe|cod fish with potatoes and olive oil;bacalhau|-3.79|
+u15077|peixe|smoked salmon slices|-2.321|
+93|batata|french fries;fried potato sticks|-0.342|
+u11371|batata|mashed potatoes;potato puree|-0.88|
+91|batata|boiled potatoes;boiled potato pieces|-0.259|
+94|batata|roasted potatoes;sauteed potato cubes|-1.3|
+90|batata|potato chips;crisps|-1.53|
+545|salada|potato salad with mayonnaise;creamy potato salad;mayonnaise salad with diced potatoes and herbs|0.307|
+88|batata|boiled sweet potato;roasted sweet potato slices|-0.035|
+129|batata|boiled cassava;boiled yuca pieces|-1.556|
+132|batata|fried cassava sticks;fried yuca|-1.548|
+131|farofa|farofa, toasted cassava flour;toasted breadcrumbs side dish|-0.992|3cs
+62|farofa|polenta;creamy cornmeal polenta|-0.267|
+533|farofa|steamed corn couscous;cuscuz nordestino, yellow corn couscous cake|0.031|
+u20029|farofa|couscous;moroccan couscous with vegetables|-1.475|
+u20137|farofa|cooked quinoa;quinoa salad|-1.101|
+78|folha|green lettuce leaves;lettuce|0.309|
+msalada|folha|lettuce and tomato salad;green salad with tomatoes;mixed salad|0.183|
+152|folha|arugula leaves;arugula salad|0.714|20g
+75|folha|watercress leaves|-0.921|3cs
+116|folha|sauteed collard greens;shredded collard greens;sauteed kale|0.315|3cs
+120|folha|cooked spinach;spinach leaves|-1.266|60g
+149|folha|shredded green cabbage;coleslaw|-0.025|
+150|folha|shredded purple cabbage;red cabbage|-1.315|40g
+157|tomate|sliced tomatoes;fresh red tomato slices;tomato|-0.203|
+u11529|tomate|cherry tomatoes;small round grape tomatoes|-0.209|5un
+142|legume|sliced cucumber;cucumber|-0.162|3cs
+110|legume|grated carrots;shredded raw carrot|-0.017|
+109|legume|cooked carrot slices;sliced carrots;carrot sticks|-0.221|
+98|legume|grated beetroot;shredded raw beet|-0.046|40g
+97|legume|sliced cooked beetroot;beet slices|-0.176|
+100|legume|steamed broccoli;broccoli florets|-0.025|
+118|legume|steamed cauliflower;cauliflower florets|-1.105|
+70|legume|cooked zucchini slices;sauteed zucchini|0.043|2cs
+95|legume|cooked eggplant;grilled eggplant slices|-0.228|
+112|legume|cooked chayote cubes|-2.494|
+64|legume|cooked pumpkin pieces;roasted squash|-0.384|
+147|legume|cooked okra;okra|-1.567|4un
+u11053|legume|green beans;cooked green string beans|0.168|
+546|legume|steamed mixed vegetables;cooked carrots, broccoli and cauliflower|0.037|
+45|legume|corn kernels;canned sweet corn|-0.275|2cs
+u11168|legume|corn on the cob|-0.111|
+560|legume|green peas|0.331|2cs
+u11264|legume|sliced cooked mushrooms;mushrooms|-0.452|
+139|legume|hearts of palm|-1.803|50g
+107|legume|sliced onions;onion rings|-1.576|2fa
+145|legume|red bell pepper strips;sliced bell peppers|-0.368|
+u11012|legume|grilled asparagus|-1.04|
+u11212|legume|edamame|-1.628|
+521|legume|green olives|-2.558|4un
+520|legume|black olives|-1.96|
+488|ovo|hard boiled egg;boiled eggs cut in half|0.012|
+490|ovo|fried egg;sunny side up egg|-0.225|
+u1132|ovo|scrambled eggs|-0.096|
+u1130|ovo|omelette;folded omelet|-0.449|
+485|ovo|quail eggs|-2.011|3un
+53|pao|french bread roll;crusty white bread roll;bread roll|-0.434|
+mpao|pao|toasted bread with butter;bread roll with butter|0.106|
+u18069|pao|sliced white bread;slices of sandwich bread|0.378|2fa
+52|pao|slices of whole wheat bread;whole grain bread|0.556|2fa
+63|pao|toast;crispy toasted bread slices|-0.179|2un
+u18350|pao|hamburger bun;brioche bun|-0.408|
+u18041|pao|pita bread;flat bread|-1.408|
+mwrap|pao|flour tortilla wrap;burrito wrap|-1.086|
+u18239|pao|croissant|-0.103|
+140|salgado|pao de queijo, small round cheese bread balls;brazilian cheese bread|-0.368|2un
+rtapi|pao|tapioca crepe, white folded tapioca pancake|0.615|
+u18288|doce|pancakes with syrup;stack of pancakes|0.386|
+mpanq|salgado|savory crepe roll;rolled stuffed pancake;crepe|-1.589|
+mmisto|pao|ham and cheese toasted sandwich;grilled ham and cheese sandwich|0.895|
+mqueijo|pao|grilled cheese sandwich|0.319|
+mnat|pao|sandwich with lettuce, tomato and chicken;cold sandwich;submarine sandwich|-0.081|
+u21091|lanche|cheeseburger;hamburger with cheese in a bun;burger|-0.298|
+u21118|lanche|hot dog in a bun|-0.166|
+u21224|lanche|cheese pizza;margherita pizza;pizza slice|-0.348|
+u22903|lanche|pepperoni pizza|0.117|
+386|salgado|coxinha, brazilian teardrop shaped fried chicken croquette|-0.34|
+388|salgado|fried croquettes;croquette|-1.977|
+442|salgado|kibbeh;fried kibe|-4.422|
+56|salgado|pastel, brazilian fried rectangular pastry;fried empanada|-1.406|
+389|salgado|small chicken pie;empada, mini pot pie|-1.371|
+mesf|salgado|sfiha, small open faced meat pie|-1.763|
+525|salgado|acaraje, fried bean ball with shrimp|-4.343|
+msushi|japa|sushi rolls;maki sushi|-0.451|
+316|japa|salmon sashimi slices|0.553|
+mtemaki|japa|temaki hand roll sushi cone|-0.412|
+463|queijo|slices of mozzarella cheese;sliced yellow cheese|-0.157|
+461|queijo|white fresh cheese;slice of white minas cheese|-0.254|
+464|queijo|grated parmesan cheese|-1.515|
+u1012|queijo|cottage cheese in a bowl|-0.238|
+468|queijo|cream cheese spread in a glass jar|0.167|
+439|frios|sliced ham;ham slices|-0.091|
+u7046|frios|sliced turkey breast cold cuts|0.755|
+443|frios|sliced salami;pepperoni slices|-1.708|
+182|fruta|banana;a peeled banana;bananas|-0.475|
+222|fruta|red apple;apple slices|-0.47|
+214|fruta|orange fruit;orange slices|-0.194|
+251|fruta|tangerine;peeled mandarin segments|-0.524|
+226|fruta|papaya;half papaya with black seeds;papaya fruit;sliced orange papaya|-0.355|
+231|fruta|mango;sliced mango|-0.42|
+164|fruta|pineapple slices;pineapple|-0.518|
+235|fruta|watermelon slices;watermelon|-0.166|
+236|fruta|melon slices;honeydew melon;cantaloupe;yellow melon|-0.423|
+239|fruta|strawberries;strawberry|-0.033|
+256|fruta|green grapes|0.188|
+257|fruta|red grapes;purple grapes|0.011|
+243|fruta|pear|-0.72|
+207|fruta|kiwi fruit slices;kiwi;brown fuzzy kiwi fruit|-0.392|
+163|fruta|avocado;sliced avocado;half avocado|-0.159|
+200|fruta|guava fruit|-2.365|
+244|fruta|peach|-2.043|
+172|fruta|plum|-2.259|
+232|fruta|passion fruit cut in half|-1.038|
+220|fruta|lime;lemon slices|-0.547|
+189|fruta|persimmon|-1.993|
+u9050|fruta|blueberries|-0.725|50g
+u9302|fruta|raspberries|-1.134|50g
+u9070|fruta|cherries|-1.027|
+590|fruta|pieces of fresh coconut|-1.437|
+msfrut|fruta|fruit salad;bowl of mixed chopped fruit|-0.208|
+macai|acai|acai bowl with banana and granola|1.124|
+167|acai|purple acai cream in a cup;acai smoothie bowl|0.443|
+448|iogurte|bowl of plain yogurt;white yogurt|0.188|
+451|iogurte|strawberry yogurt;pink yogurt|0.22|
+u1293|iogurte|greek yogurt with granola and berries;yogurt parfait|0.859|
+u8037|cereal|granola;muesli|0.027|
+25|cereal|corn flakes cereal;bowl of breakfast cereal with milk|-0.749|
+7|cereal|rolled oats|0.35|
+mmingau|cereal|oatmeal porridge;bowl of oatmeal|0.57|
+61|lanche|popcorn;bucket of popcorn|-0.956|
+90|batata|bag of potato chips|-0.827|
+588|castanha|cashew nuts|-1.229|
+589|castanha|brazil nuts|-2.192|
+558|castanha|roasted peanuts;peanuts|-1.339|
+587|castanha|almonds|-1.056|
+597|castanha|walnuts|-1.388|
+mmix|castanha|mixed nuts and dried fruit;trail mix|-1.246|
+u9298|castanha|raisins|-1.865|
+u16390|castanha|peanut butter;jar of peanut butter|-1.246|
+495|doce|milk chocolate bar;pieces of chocolate|0.149|
+498|doce|dark chocolate|-1.277|
+mbrig|doce|brigadeiro, chocolate truffle balls with sprinkles;chocolate truffles|-1.569|
+16|doce|chocolate cake slice with frosting;chocolate cake|0.749|
+18|doce|corn cake;plain yellow cake slice;sponge cake|-0.204|
+mbcen|doce|carrot cake with chocolate frosting|-0.628|
+u18151|doce|chocolate brownie|-0.3|
+u18159|doce|chocolate chip cookies;cookies|0.195|
+9|doce|sandwich cookies with cream filling;oreo cookies|-0.944|3un
+8|doce|plain biscuits;tea biscuits|-1.649|4un
+13|doce|crackers;saltine crackers|-1.832|4un
+u19094|doce|caramel flan;creme caramel pudding|-2.762|
+u19095|doce|vanilla ice cream;ice cream scoops|-0.417|
+u19270|doce|chocolate ice cream|0.2|
+u19173|doce|jello;colorful gelatin dessert|-2.051|
+501|doce|dulce de leche;caramel spread|-5.061|
+u18147|doce|cheesecake slice;cheesecake|-0.855|
+u18301|doce|slice of apple pie;fruit tart|-0.911|
+u18255|doce|donuts;glazed doughnut|-1.324|
+rpanet|doce|panettone;slice of panettone|-0.767|
+mrab|doce|french toast with cinnamon sugar|-1.72|
+u19404|doce|granola bar;cereal bar;protein bar|-0.126|
+471|bebida|cup of black coffee;espresso coffee|0.548|
+mcafe|bebida|coffee with milk;latte;cappuccino|0.332|
+u1077|bebida|glass of milk|-0.191|
+215|bebida|glass of orange juice|0.88|
+u9135|bebida|glass of fruit juice;red fruit juice|0.064|
+mverde|bebida|green juice;green smoothie|0.4|
+mvit|bebida|fruit smoothie;milkshake;banana smoothie|-0.125|
+455|bebida|glass of chocolate milk;hot chocolate|-0.361|
+rwhey|bebida|protein shake in a shaker bottle;whey protein shake|0.492|
+480|bebida|glass of cola soda with ice;can of coca cola|-0.362|
+481|bebida|can of soda;soft drink|-0.453|
+474|bebida|glass of beer;beer bottle|-0.677|
+u14096|bebida|glass of red wine|-1.737|
+u14106|bebida|glass of white wine;champagne|-2.341|
+mcaip|bebida|cocktail drink with lime and ice;caipirinha|-1.011|
+475|bebida|cup of tea|-0.711|
+478|bebida|coconut water;green coconut with straw|-1.457|1cp
+zagua|bebida|glass of water;bottle of water|0.466|
+u11935|molho|ketchup;tomato sauce|-5.318|
+524|molho|mayonnaise|-4.915|
+159|molho|tomato sauce in a bowl|-2.683|
+msopa|sopa|vegetable soup;bowl of soup|-1.3|
+mabob|sopa|creamy pumpkin soup;orange cream soup|-0.845|
+mcaldo|sopa|green broth soup with sausage;kale soup|-1.233|
+381|carne|assorted barbecue meats;grilled meat skewers|-1.21|
+370|carne|meat skewer;kebab|-0.704|
+-|nada|an empty white plate;a white ceramic plate|-0.375|
+-|nada|a wooden table;a wooden surface|-0.064|
+-|nada|a tablecloth;a red tablecloth|-0.326|
+-|nada|a fork and a knife;cutlery;a spoon|-0.882|
+-|nada|a paper napkin|-0.227|
+-|nada|a hand;a person|-0.537|
+-|nada|a kitchen counter;a room|-0.578|
+-|nada|a cell phone;a computer keyboard|0.179|
+-|nada|an empty bowl;an empty glass|-0.375|
+-|nada|a blurry background;a dark background|-0.882|
+-|nada|a plastic container;food packaging box|-0.476|
+-|nada|a stain of sauce on a plate|-1.11|
+-|misto|a plate with several different foods side by side;a lunch plate with separate portions of different foods|-0.414|
+-|misto|a plate of rice, beans, meat and salad;a brazilian lunch plate|-0.331|
+-|misto|a buffet plate with many different foods;a meal tray with several dishes|-0.296|
+-|misto|a lunch box with compartments of different foods;a table with several dishes of food|0.025|
+mhot|japa|fried breaded sushi rolls;tempura sushi roll|-0.874|
+425|frango|roasted turkey;sliced roasted turkey|-1.496|
+rchoco|doce|panettone with chocolate chips|-0.711|
+u14154|bebida|energy drink can|-1.208|
+470|bebida|sports drink bottle|-1.109|
+476|bebida|glass of iced tea|-0.243|
+ryo15c|bebida|small bottle of drinkable yogurt;protein drink bottle|-0.714|
+mcrepi|ovo|folded egg and tapioca crepe with cheese|-1.537|
+~401 340 308
+~308 401
+~377 370 346 358 383
+~381 383 370
+~363 351 361 374
+~326 377
+~410 413 u15262
+~413 411 396 410
+~403 406 413
+~404 408
+~396 398 413
+~538 537
+~537 538
+~561 569 573 567
+~567 540
+~540 567
+~3 1 5
+~1 3
+~471 mcafe
+~mcafe 471 455
+~455 mcafe
+~480 u14416 481
+~481 480 u14416
+~u1077 u1082 u1085
+~448 449 u1293
+~451 448 ryo15m
+~u1293 u1256 448
+~463 467 461
+~461 469 463
+~439 u7046 323
+~u7046 439
+~rwhey rwheyi
+~167 168 macai
+~macai 167 168
+~93 132 94
+~91 88 129
+~88 91 129
+~129 91 88
+~94 91 93
+~182 179 178 175
+~256 257
+~257 256
+~u21224 u22903
+~u18069 52 53
+~52 u18069 48
+~53 mpao u18069
+~mpao 53
+~488 490 u1132
+~490 488 u1132
+~u1132 u1130 484
+~u1130 484 u1132
+~u20121 u20125 542
+~542 u20121 u22977
+~78 77 152 msalada
+~msalada 78 152
+~152 75 78
+~495 498
+~498 495
+~110 109
+~109 110
+~98 97
+~97 98
+~423 420 u7939
+~u7939 423
+~317 u15262 316
+~u15262 317 410
+~474 u14416
+~u14096 u9135
+~u9135 u14096
+~226 225
+~231 229 228
+~220 214
+~214 212 251
+~251 214
+~222 221
+~200 197
+~140 rtapi
+~rtapi mcrepi
+~mmisto mqueijo
+~mqueijo mmisto
+~mnat mmisto
+~u8037 7 25
+~16 u18151 mbcen
+~18 16 mbcen
+~rpanet rchoco
+~rchoco rpanet
+~116 115 120
+~120 116
+~131 122 62
+~u11371 91 544
+~545 547
+~547 545
+~msushi 316 mhot
+~mhot msushi
+~mtemaki msushi
+~386 442 388
+~442 386 388
+~388 386 140
+~56 58 386
+~u15121 277
+~277 u15121
+~435 432
+~432 435 429
+~429 432
+~384 338 404
+~347 430
+~430 347
+~587 588 589
+~588 587 558
+~558 588
+~u16390 501
+~501 u16390
+~468 u1017 447
+~464 463
+~zagua 479
+~476 475
+~475 476 477
+~ryo15c 451 ryo15m
+~u19095 u19270
+~u19270 u19095

@@ -11,9 +11,22 @@ Treino, presença, peso e alimentação. Tudo fica salvo só no aparelho.
 - `fit/index.html`: telas e dados do app.
 - `fit/dieta.js`: lê o que foi escrito ou falado ("150 g de arroz e 2 ovos"), procura o alimento e calcula.
 - `fit/alimentos.js`: tabela de alimentos por 100 g ou 100 ml.
+- `fit/foto.js`: reconhece a comida numa foto, no próprio aparelho, e aprende com as correções.
+- `fit/olho.js`: roda o modelo da foto fora da tela.
+- `fit/ia/`: o modelo (`olho-1.bin` a `olho-8.bin`, 40 MB), o motor (`motor.wasm`) e o que ele sabe ver (`rotulos.json`).
 - `fit/sw.js`: faz o app abrir sem internet.
 
-Ao mudar `dieta.js` ou `alimentos.js`, troque o número em `DV` (index.html) e em `FILES` e `C` (sw.js).
+Ao mudar `dieta.js`, `alimentos.js`, `foto.js`, `olho.js`, `ia/motor.wasm` ou `ia/rotulos.json`, troque o número em `DV` (index.html) e em `FILES` e `C` (sw.js).
+
+## Foto da refeição
+
+Na primeira foto o app pede para baixar o modelo, uma vez só. Ele fica no cache `fit-foto-1`, separado das versões do app. A foto não é enviada nem guardada.
+
+O app olha a foto inteira e alguns recortes, sugere os alimentos com uma porção comum e a pessoa corrige: troca, escreve o nome, ajusta a quantidade, tira ou toca na foto onde faltou. Ao salvar, cada comida confirmada vira um exemplo (512 números, em `fit-marco-foto`, no máximo 200), que ajuda a reconhecer a próxima. Esses exemplos não entram no backup.
+
+Para acrescentar ou ajustar comidas: edite `fit/ia/fonte/rotulos.txt` e rode `python3 fit/ia/fonte/gerar.py`. O alimento precisa existir em `alimentos.js`.
+
+O modelo é o TinyCLIP ViT-40M/32, da Microsoft, com licença MIT (`fit/ia/LICENCA-TinyCLIP.txt`), convertido para int8.
 
 ## Refeição pronta para colar
 
@@ -33,4 +46,5 @@ Peito de frango grelhado | 150 g | 239 | 48 | 0 | 0 | 3,8 | 0 | 75 | TACO
 - IBGE, POF 2008-2009, Tabela de Medidas Referidas para os Alimentos Consumidos no Brasil. A ligação entre os alimentos da TACO e as medidas do IBGE vem do projeto [taco-br-mcp](https://github.com/ianhudsonai/taco-br-mcp).
 - USDA National Nutrient Database, SR28: alimentos que a TACO não tem e a proporção de açúcar usada para estimar o açúcar dos itens da TACO.
 - Rótulos dos fabricantes, nos itens marcados com `R`.
+- Misturas (`M`): receitas comuns calculadas com itens da própria tabela.
 - Marcas buscadas na hora no [Open Food Facts](https://world.openfoodfacts.org) (licença ODbL).

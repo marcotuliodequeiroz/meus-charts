@@ -158,7 +158,7 @@ window.ALIMENTOS=`1|Arroz integral cozido|arroz integral|124|2.6|25.8|0.2|1|2.7|
 154|Seleta de legumes enlatada||57|3.4|12.7|4.2|0.4|3.1|398|T|!cs24|
 155|Serralha crua||30|2.7|4.9|1.4|0.7|3.5|19|T||
 156|Taioba crua||34|2.9|5.4|1.6|0.9|4.5|1|T||
-157|Tomate|tomate cereja|15|1.1|3.1|2.1|0.2|1.2|1|T|!un100 me50 cc7.5 cb15 cs30 fa15 po80 up50|c
+157|Tomate||15|1.1|3.1|2.1|0.2|1.2|1|T|!un100 me50 cc7.5 cb15 cs30 fa15 po80 up50|c
 158|Extrato de tomate||61|2.4|15|9.7|0.2|2.8|498|T||
 159|Molho de tomate|molho|38|1.4|7.7|5.2|0.9|3.1|418|T|!cs20 cb17 sv45|c
 160|Purê de tomate||28|1.4|6.9|3.7|0|1|104|T||
@@ -317,7 +317,7 @@ window.ALIMENTOS=`1|Arroz integral cozido|arroz integral|124|2.6|25.8|0.2|1|2.7|
 313|Pintado grelhado||152|30.8|0|0|2.3|0|53|T||
 314|Porquinho cru||93|20.5|0|0|0.6|0|67|T||
 315|Salmão filé com pele fresco grelhado||229|23.9|0|0|14|0|85|T||
-316|Salmão sem pele fresco cru||170|19.3|0|0|9.7|0|64|T||
+316|Salmão cru (sashimi)|sashimi,sashimi de salmao,salmao cru|170|19.3|0|0|9.7|0|64|T|!po90 un15 fa15|c
 317|Salmão grelhado|salmao|243|26.1|0|0|14.5|0|96|T|!po120 fi120 pe120|c
 318|Sardinha assada||164|32.2|0|0|3|0|74|T|!un41.5|c
 319|Sardinha em óleo|sardinha,sardinha em lata,sardinha enlatada|285|15.9|0|0|24|0|666|T|!po41.5 un41.5 la84|c
@@ -692,8 +692,35 @@ u4047|Óleo de coco||892|0|0|0|99.1|0|0|U|!cs13 cc4.5|c
 u19816|Biscoito de arroz|bolacha de arroz|387|8.2|81.5|0.9|2.8|4.2|26|U|!po18 un9|c
 zagua|Água|agua com gas,agua mineral|0|0|0|0|0|0|0|R|!cp240 cm150 xi200 cg300 cr250 ca300 la350 cs15 xc50 gf500|cl
 zadoc|Adoçante|stevia,sucralose,xilitol em gotas|0|0|0|0|0|0|0|R|!sa0.8 go0.1 un0.8|c
+rpanet|Panetone de frutas|panetone,panettone|347|6.4|51|23|13|2|142|R|!po80 fa80 un500|c
+rchoco|Chocotone|panetone de chocolate,chocottone|423|8.6|50|25|21|1.9|129|R|!po80 fa80 un500|c
+u18147|Cheesecake|torta de queijo|321|5.5|25.5|21.8|22.5|0.4|438|U|!po100 fa100 pe100|c
+u18301|Torta de maçã|torta de frutas|237|1.9|34|15.7|11|1.6|201|U|!po125 fa125 pe125|c
+u18255|Donut glaceado|donut,donuts,rosquinha|421|6.1|47.9|22.8|22.7|2.1|316|U|!po60 un60|c
+u11529|Tomate-cereja|tomate cereja,tomatinho,tomate grape,sweet grape|18|0.9|3.9|2.6|0.2|1.2|5|U|!po60 un12 xi150|c
 mcafe|Café com leite|pingado,media,cafe com leite sem acucar|35|1.9|3.1|2.4|1.6|0|22|M|!xi200 cp240 cm150 cg300 cr250 ca300 la350 cs15 xc50|cl
 mpao|Pão francês com manteiga|pao na chapa,pao com manteiga,pao com manteiga na chapa|371|6.7|48.9|1.7|16.3|1.9|636|M|!po60 un60 me30|c
 mmisto|Misto quente|sanduiche misto,sanduiche de presunto e queijo,pao com presunto e queijo na chapa|277|12.3|28.5|3.5|12.5|1.5|607|M|!po90 un90 me45|c
 mqueijo|Queijo quente|sanduiche de queijo|316|13.7|28.6|3.7|16.2|1.5|530|M|!po90 un90 me45|c
-msalada|Salada de alface e tomate|salada,salada verde,salada crua,salada de folhas,salada mista|13|1.2|2.4|1.3|0.2|1.5|2|M|!po60 sv60 cs15 pr100 ps60|c`;
+msalada|Salada de alface e tomate|salada,salada verde,salada crua,salada de folhas,salada mista|13|1.2|2.4|1.3|0.2|1.5|2|M|!po60 sv60 cs15 pr100 ps60|c
+msushi|Sushi de salmão|sushi,niguiri,nigiri,uramaki,hossomaki,sushi salmao|149|7.2|22.7|3.5|2.9|1.1|19|M|!po240 un30|c
+mhot|Hot roll|hot filadelfia,hot philadelphia,hot holl,sushi frito|257|6.5|21.9|2|15.8|1.2|83|M|!po240 un30|c
+mtemaki|Temaki de salmão|temaki,temaki de salmao com cream cheese|165|9.1|15.4|0.4|7|0.8|54|M|!po160 un160|c
+msfrut|Salada de frutas|salada de fruta|58|0.8|15.2|10.1|0.1|1.3|1|M|!po150 pt150 xi150 ti200 cp180 cs25|c
+mmingau|Mingau de aveia|mingau,aveia com leite|104|4.5|12.9|4.3|3.9|1.2|38|M|!po230 pr230 ti230 xi200 cs15|c
+mmix|Mix de castanhas|mix de nuts,mix de oleaginosas,mix de castanhas e frutas secas|520|13.9|38.9|19|38.5|6.5|110|M|!po30 pu30 pc30 cs12|c
+mbrig|Brigadeiro|brigadeiros,docinho de festa|384|8|63.6|62.5|11.6|0.4|98|M|!po40 un20 cs25|c
+mbcen|Bolo de cenoura com chocolate|bolo de cenoura,bolo de cenoura com cobertura de chocolate|397|4.4|52.8|34.6|19.3|1.3|29|M|!po80 fa80 pe80|c
+mrab|Rabanada|rabanadas|284|7.2|37.7|12|11.5|1|342|M|!po60 un60 fa60|c
+mvit|Vitamina de banana|vitamina,vitamina de banana com leite,batida de banana|72|2.6|10.9|7.4|2.3|0.6|31|M|!po280 cp280 cg300 cm150|cl
+mcaip|Caipirinha|caipirinha de limao|111|0.2|13|11.6|0|0.2|2|M|!po200 cp200 un200|cl
+msopa|Sopa de legumes|sopa,sopa de verduras|39|0.8|5.6|0.9|1.6|1|294|M|!po300 pf300 co130 ti300 pr300 xi200 ca300 cp240|c
+mcaldo|Caldo verde|caldo verde com linguica|48|2.4|4.8|0.2|2.2|0.9|379|M|!po300 pf300 co130 ti300 pr300 xi200 ca300 cp240|c
+mabob|Creme de abóbora|sopa de abobora,caldo de abobora|44|1|7.2|3.2|1.8|1.6|265|M|!po300 pf300 co130 ti300 pr300 xi200 ca300 cp240|c
+mverde|Suco verde|suco detox|32|0.6|7.6|5.7|0.1|0.5|0|M|!cp240 cm150 xi200 cg300 cr250 ca300 la350 cs15 xc50|cl
+mnat|Sanduíche natural de frango|sanduiche natural,sanduiche de frango|185|12.8|19.9|2.6|6.6|3|273|M|!po137 un137 me68|c
+mwrap|Wrap de frango|burrito,wrap recheado|188|16.2|16.7|1.7|5.9|1.4|311|M|!po155 un155 me78|c
+mesf|Esfiha de carne|esfiha,esfirra,sfiha,esfiha aberta|234|12.3|29|1.8|7.2|1|267|M|!po70 un70|c
+mpanq|Panqueca de carne|panqueca recheada,crepe,crepe salgado|174|13.1|12.9|2.8|7.5|1|145|M|!po125 un125|c
+macai|Açaí com banana e granola|acai com granola,acai com banana,acai completo|145|2.2|25.3|15.2|5.1|2.5|13|M|!po290 ti290 cp290 un290|c
+mcrepi|Crepioca|crepioca com queijo|210|11|19.4|1.1|9.5|0|200|M|!po95 un95|c`;
