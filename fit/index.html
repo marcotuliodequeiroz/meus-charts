@@ -628,8 +628,10 @@ const XB='<button class="x" data-dx="1" aria-label="Fechar">✕</button>';
 const perChips=m=>`<div class="chips" role="group" aria-label="Período">${PER.map((n,i)=>`<button class="chip${i===m?' on':''}" data-per="${i}" aria-pressed="${i===m}">${n}</button>`).join('')}</div>`;
 
 /* --- adicionar: escrever, falar ou colar --- */
-function openAdd(m,txt='',foco=true){
-  soltaFoto();D.add={m,txt,res:[],ov:{},open:null,web:{},code:null,foto:null};
+/* período de um item colado: vale o que a pessoa escolheu na tela (fx 2 = tocou no período, 1 = abriu por ele); senão, o do texto */
+const perDe=(a,c)=>c.m==null||a.fx===2||a.fx===1&&!a.varios?a.m:c.m;
+function openAdd(m,txt='',foco=true,fx=0){
+  soltaFoto();D.add={m,fx,txt,res:[],ov:{},open:null,web:{},code:null,foto:null};
   dOpen('add',`${XB}<div class="dbd"><h2 id="dT">Adicionar</h2><p class="sub" id="dSub" style="margin:0"></p><div id="dPer">${perChips(m)}</div><div id="dFo"></div>
   <textarea class="dta" id="dTx" rows="3" placeholder="${DICA}" aria-label="O que você comeu" autocapitalize="sentences" enterkeyhint="enter">${esc(txt)}</textarea>
   <div class="dhl"><p class="dhi"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Pra falar, toque no microfone do teclado.</p><button class="pf" id="dPf" data-foto="1">${CAM}Foto</button></div>
@@ -643,7 +645,10 @@ const fold2=s=>String(s).toLowerCase();
 function reparse(){
   const a=D.add;if(!a||!D.ok)return rRes();
   a.code=Dieta.parseCode(a.txt,TODAY);
-  if(a.code){a.res=a.code.it.map((x,i)=>({k:'c'+i+x.n,code:x})).filter(x=>!(a.ov[x.k]||{}).del);return rRes()}
+  if(a.code){
+    const ps=[...new Set(a.code.it.map(x=>x.m).filter(x=>x!=null))];a.varios=ps.length>1;
+    if(!a.fx&&ps.length===1&&a.m!==ps[0]){a.m=ps[0];$('#dPer').innerHTML=perChips(a.m)}
+    a.res=a.code.it.map((x,i)=>({k:'c'+i+x.n,code:x})).filter(x=>!(a.ov[x.k]||{}).del);return rRes()}
   const seen={};a.res=linhasFoto(a);
   for(const x of Dieta.parse(a.txt,a.m,meus())){
     const b=rk(x);seen[b]=(seen[b]||0)+1;const k=b+'#'+seen[b],o=a.ov[k]||{};if(o.del)continue;
@@ -660,7 +665,7 @@ function rRes(){
   if(!D.ok){el.innerHTML=D.err?'<p class="empty">Não consegui carregar a tabela de alimentos. Confira a internet.</p><button class="link" data-retry="1">Tentar de novo</button>':a.txt.trim()?'<p class="empty">Carregando a tabela de alimentos…</p>':'';return rFoot()}
   if(a.code){
     const dt=a.code.d&&a.code.d<=TODAY&&a.code.d!==D.date?a.code.d:null;
-    el.innerHTML=`<p class="sub" style="margin:12px 2px 0">Refeição pronta${dt?' para <b style="color:var(--ink)">'+esc(fmtD(dt))+'</b>':''}. Confira e adicione.</p>`+a.res.map((x,i)=>{const c=x.code;return `<div class="ri"><div class="rh"><div class="rn" style="display:flex;align-items:center">${esc(c.n)}</div><button class="rx" data-rm="${i}" aria-label="Tirar ${esc(c.n)}">✕</button></div><div class="rv">${esc(PER[c.m??a.m])} · ${esc(c.q)} · ${line(itv(c.b,c.g,c.u))}</div></div>`}).join('');
+    el.innerHTML=`<p class="sub" style="margin:12px 2px 0">Refeição pronta${dt?' para <b style="color:var(--ink)">'+esc(fmtD(dt))+'</b>':''}. Confira e adicione.</p>`+a.res.map((x,i)=>{const c=x.code;return `<div class="ri"><div class="rh"><div class="rn" style="display:flex;align-items:center">${esc(c.n)}</div><button class="rx" data-rm="${i}" aria-label="Tirar ${esc(c.n)}">✕</button></div><div class="rv">${esc(PER[perDe(a,c)])} · ${esc(c.q)} · ${line(itv(c.b,c.g,c.u))}</div></div>`}).join('');
     return rFoot();
   }
   const rows=a.res.map((x,i)=>x.it?linhaFoto(a,x,i):linha(a,x,i)),nf=a.res.filter(x=>x.it).length;
@@ -696,7 +701,7 @@ function putItems(date,arr){
 }
 function commit(){
   const a=D.add;if(!a)return;let date=D.date;const arr=[],resto=[];
-  if(a.code){if(a.code.d&&a.code.d<=TODAY)date=a.code.d;for(const {code:c} of a.res)arr.push({m:c.m??a.m,n:c.n,q:c.q,g:c.g,u:c.u,b:c.b,s:'C',f:c.f,k:'c'+Dieta.key(c.n)})}
+  if(a.code){if(a.code.d&&a.code.d<=TODAY)date=a.code.d;for(const {code:c} of a.res)arr.push({m:perDe(a,c),n:c.n,q:c.q,g:c.g,u:c.u,b:c.b,s:'C',f:c.f,k:'c'+Dieta.key(c.n)})}
   else for(const x of a.res){if(x.food&&x.g>0){const f=x.food;arr.push({m:x.m,n:f.n,q:x.q,g:x.g,u:x.u,b:f.b,s:f.s,k:f.k,...(f.f?{f:f.f}:{}),...(f.me.po&&f.s==='O'?{po:f.me.po}:{})})}else if(!x.food&&!x.it)resto.push(Dieta.frase(x.r,x.raw))}
   if(!arr.length)return;
   const k=arr.reduce((t,i)=>t+val(i)[0],0),ms=[...new Set(arr.map(i=>i.m))];
@@ -876,7 +881,7 @@ function rGoals(){const e=4*(gv('p')||0)+4*(gv('c')||0)+9*(gv('g')||0);$('#gSum'
 $('#dP').addEventListener('click',()=>{const d=parse(D.date);d.setDate(d.getDate()-1);D.date=ymd(d);rDieta()});
 $('#dN').addEventListener('click',()=>{if(D.date>=TODAY)return;const d=parse(D.date);d.setDate(d.getDate()+1);D.date=ymd(d);rDieta()});
 $('#v-dieta').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.dadd)openAdd(+b.dataset.dadd);else if(b.dataset.dcam){D.fm=+b.dataset.dcam;$('#dFi').click()}else if(b.dataset.dit)openItem(b.dataset.dit);else if(b.dataset.goal)openGoals()});
+  if(b.dataset.dadd)openAdd(+b.dataset.dadd,'',true,1);else if(b.dataset.dcam){D.fm=+b.dataset.dcam;$('#dFi').click()}else if(b.dataset.dit)openItem(b.dataset.dit);else if(b.dataset.goal)openGoals()});
 $('#dPaste').addEventListener('click',async()=>{
   /* lê antes de abrir a folha: no iPhone aparece o aviso "Colar" no lugar do toque */
   let t=null;try{t=await navigator.clipboard.readText()}catch(e){}
@@ -896,7 +901,7 @@ $('#dPan').addEventListener('input',e=>{const t=e.target;
 });
 $('#dPan').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const a=D.add,s=b.dataset;
   if(s.dx)return dClose();
-  if(s.per!=null){const m=+s.per;if(a){a.m=m;$('#dPer').innerHTML=perChips(m);clearTimeout(dt);reparse()}else{D.it.m=m;b.parentNode.outerHTML=perChips(m)}return}
+  if(s.per!=null){const m=+s.per;if(a){a.m=m;a.fx=2;$('#dPer').innerHTML=perChips(m);clearTimeout(dt);reparse()}else{D.it.m=m;b.parentNode.outerHTML=perChips(m)}return}
   if(s.retry){D.err=false;rRes();return loadDiet()}
   if(b.id==='dGo'){clearTimeout(dt);if(a.txt!==$('#dTx').value)a.txt=$('#dTx').value;reparse();return commit()}
   if(s.fav!=null){const f=S.favs[+s.fav];if(!f)return;if(putItems(D.date,[{m:a.m,n:f.n,q:f.q,g:f.g,u:f.u,b:f.b,s:f.s,k:f.k,meu:1,...(f.f?{f:f.f}:{})}])){b.classList.add('ok');toast(f.n+' em '+PER[a.m]);renderAll()}return}
