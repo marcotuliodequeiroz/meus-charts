@@ -377,6 +377,9 @@ body:has(#dsh:not([hidden])) .toast{top:calc(env(safe-area-inset-top) + 16px);bo
 .nf p{margin:0 0 2px;font-size:15px}.nf p b{font-weight:700}
 .gl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 10px}
 .gl label,.qtl{display:grid;gap:4px;font-size:13px;color:var(--mu)}
+.gr{display:grid;gap:8px;border-top:1px solid var(--ln);margin-top:14px;padding-top:12px}
+.gr div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mu)}
+.gr div b{color:var(--ink);text-align:right}
 .gl span,.qtl span{display:flex;align-items:center;background:var(--s2);border:1px solid var(--ln);border-radius:12px;padding-right:12px}
 .gl input,.qtl input{width:100%;min-height:48px;background:none;border:0;padding:0 6px 0 14px;font-size:18px;font-weight:600;color:var(--ink)}
 </style>
@@ -488,7 +491,7 @@ function restore(txt){
   for(const [k,v] of Object.entries(obj(j.extras))){if(day(k)&&v&&Array.isArray(v.items)&&!S.extras[k])S.extras[k]={date:k,items:v.items}}
   if(!S.plan&&j.plan&&L.split('').every(k=>j.plan[k]&&Array.isArray(j.plan[k].ex)))S.plan=j.plan;
   for(const [k,v] of Object.entries(obj(j.meals))){if(!day(k)||!v||!Array.isArray(v.items))continue;const c=S.meals[k],it=v.items.filter(okItem);if(it.length&&(!c||(v.ts||0)>(c.ts||0))){S.meals[k]={date:k,items:it,ts:v.ts||0};dm++}}
-  if(!S.goals&&j.goals&&num(j.goals.k))S.goals=j.goals;
+  if(!minhas()&&j.goals&&num(j.goals.k))S.goals=j.goals;
   if(Array.isArray(j.favs))for(const f of j.favs)if(okItem(f)&&!S.favs.some(x=>x.n===f.n))S.favs.push(f);
   S.foods={...obj(j.foods),...S.foods};
   if(!lsSave())return false;
@@ -588,11 +591,13 @@ function setVal(t){
 const PER=['Manhã','Tarde','Noite'],DV='3';                 // DV: troque ao mudar dieta.js, alimentos.js, foto.js, olho.js, ia/motor.wasm ou ia/rotulos.json
 const CAM='<svg viewBox="0 0 24 24"><path d="M4 8h3.2L9 5h6l1.8 3H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/></svg>';
 const DICA='Ex.: 150 g de arroz, 1 concha de feijão e 2 ovos';
-const META0={k:2800,p:160,c:350,g:85};                       // ponto de partida; a pessoa edita em "Metas"
+const META0={k:3000,p:165,c:380,g:90},FIBRA=25;              // ponto de partida; a pessoa edita em "Metas"
+const MV=2;                                                  // MV: suba ao mudar META0, para as metas salvas antes darem lugar às novas
+const minhas=()=>S.goals&&S.goals.v===MV?S.goals:null;
 const FON={T:'TACO (Unicamp)',U:'USDA',R:'Rótulo do produto',M:'Mistura calculada',O:'Open Food Facts',C:'Pesquisa do Claude'};
 const D={date:TODAY,kind:null,ok:false,err:false};
 const okItem=x=>!!(x&&x.n&&Array.isArray(x.b)&&x.b.length===7&&num(x.g)!=null&&['g','ml','p'].includes(x.u));
-const goals=()=>{const o={...META0};for(const k in o){const v=num(S.goals&&S.goals[k]);if(v>0)o[k]=v}return o};
+const goals=()=>{const o={...META0},m=minhas();for(const k in o){const v=num(m&&m[k]);if(v>0)o[k]=v}return o};
 const dItems=d=>{const x=S.meals[d];return x&&Array.isArray(x.items)?x.items.filter(okItem):[]};
 const itv=(b,g,u)=>b.map(v=>v==null?null:v*(u==='p'?g:g/100));
 const val=it=>itv(it.b,it.g,it.u);
@@ -612,7 +617,7 @@ function rDieta(){
   const its=dItems(D.date),vs=its.map(val),G=goals(),T=i=>tot(vs,i),falta=G.k-T(0);
   const mc=(n,i,m,c)=>`<div><div class="lab">${n}</div><b style="color:var(--${c})">${f0(T(i))}</b> <small>/ ${f0(m)} g</small><div class="bar"><i style="width:${Math.min(100,T(i)/m*100)}%;background:var(--${c})"></i></div></div>`;
   const sem=vs.filter(v=>v[3]==null).length;
-  $('#dH').innerHTML=`<div class="kc"><div><b>${f0(T(0))}</b><span class="lab">kcal consumidas</span></div><div class="rt"><button class="pn" data-goal="1"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Metas</button><b>${f0(Math.abs(falta))}</b><span class="lab">${falta>=0?'restam de ':'acima de '}${f0(G.k)}</span></div></div><div class="bar"><i style="width:${Math.min(100,T(0)/G.k*100)}%"></i></div><div class="mc">${mc('Proteína',1,G.p,'p')}${mc('Carboidrato',2,G.c,'cb')}${mc('Gordura',4,G.g,'g')}</div><div class="mn"><span>Açúcar <b class="k3">${f0(T(3))} g</b></span><span>Fibra <b>${f0(T(5))} g</b></span><span>Sódio <b>${f0(T(6))} mg</b></span></div>${sem?`<p class="sub" style="margin:8px 0 0;font-size:13px">${sem===1?'1 item sem dado':sem+' itens sem dado'} de açúcar, fora dessa soma.</p>`:''}`;
+  $('#dH').innerHTML=`<div class="kc"><div><b>${f0(T(0))}</b><span class="lab">kcal consumidas</span></div><div class="rt"><button class="pn" data-goal="1"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Metas</button><b>${f0(Math.abs(falta))}</b><span class="lab">${falta>=0?'restam de ':'acima de '}${f0(G.k)}</span></div></div><div class="bar"><i style="width:${Math.min(100,T(0)/G.k*100)}%"></i></div><div class="mc">${mc('Proteína',1,G.p,'p')}${mc('Carboidrato',2,G.c,'cb')}${mc('Gordura',4,G.g,'g')}</div><div class="mn"><span>Açúcar <b class="k3">${f0(T(3))} g</b></span><span>Fibra <b>${f0(T(5))}</b> / ${FIBRA} g</span><span>Sódio <b>${f0(T(6))} mg</b></span></div>${sem?`<p class="sub" style="margin:8px 0 0;font-size:13px">${sem===1?'1 item sem dado':sem+' itens sem dado'} de açúcar, fora dessa soma.</p>`:''}`;
   $('#dM').innerHTML=PER.map((n,m)=>{
     const a=its.filter(x=>x.m===m),k=tot(a.map(val),0);
     return `<div class="ml"><header><h3>${n}</h3><span>${a.length?f0(k)+' kcal':''}</span></header>${a.length?'<div class="fr hd"><span>em gramas</span><span class="k1">Prot</span><span class="k2">Carb</span><span class="k3">Açúc</span><span class="k4">Gord</span><span>kcal</span></div>':''}${a.map(x=>{const v=val(x);return `<button class="fr" data-dit="${esc(x.id)}" aria-label="${esc(x.n+', '+qTx(x)+', '+f0(v[0])+' quilocalorias')}"><div><b>${esc(x.n)}</b><small>${esc(qTx(x))}</small></div><span>${f0(v[1])}</span><span>${f0(v[2])}</span><span>${f0(v[3])}</span><span>${f0(v[4])}</span><b>${f0(v[0])}</b></button>`}).join('')}<div class="dl2"><button class="dq" data-dadd="${m}">O que você comeu?<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="dcam" data-dcam="${m}" aria-label="Foto da refeição, ${n}">${CAM}</button></div></div>`}).join('');
@@ -871,11 +876,14 @@ function rItem(){
 }
 function openGoals(){
   const G=goals(),i=(n,k,u)=>`<label>${n}<span><input inputmode="numeric" id="g_${k}" value="${G[k]}" autocomplete="off">${u}</span></label>`;
-  dOpen('goal',`${XB}<div class="dbd"><h2 id="dT">Metas do dia</h2><p class="sub" style="margin:0">${S.goals?'Mude quando quiser.':'São uma estimativa para ganhar massa. Troque pelas do seu nutricionista, se tiver.'}</p><div class="gl">${i('Calorias','k','kcal')}${i('Proteína','p','g')}${i('Carboidrato','c','g')}${i('Gordura','g','g')}</div><p class="sub" id="gSum" style="margin:0"></p></div><div class="dfo"><button class="btn" id="gSave">Salvar metas</button></div>`);
+  dOpen('goal',`${XB}<div class="dbd"><h2 id="dT">Metas do dia</h2><p class="sub" style="margin:0">${minhas()?'Mude quando quiser.':'São uma estimativa para ganhar massa. Troque pelas do seu nutricionista, se tiver.'}</p><div class="gl">${i('Calorias','k','kcal')}${i('Proteína','p','g')}${i('Carboidrato','c','g')}${i('Gordura','g','g')}</div><p class="sub" id="gSum" style="margin:0"></p><div class="gr" id="gRef"></div></div><div class="dfo"><button class="btn" id="gSave">Salvar metas</button></div>`);
   rGoals();
 }
 const gv=k=>num($('#g_'+k).value.replace(/\.(?=\d{3})/g,''));
-function rGoals(){const e=4*(gv('p')||0)+4*(gv('c')||0)+9*(gv('g')||0);$('#gSum').textContent='Proteína, carboidrato e gordura somam '+f0(e)+' kcal.'}
+function rGoals(){const e=4*(gv('p')||0)+4*(gv('c')||0)+9*(gv('g')||0);$('#gSum').textContent='Proteína, carboidrato e gordura somam '+f0(e)+' kcal.';
+  const w=wList().pop(),kg=w?num(w.kg):null,k=gv('k')||0,fx=(a,b,d=0)=>fmtN(a,d)+' a '+fmtN(b,d);
+  const l=(n,v)=>`<div><span>${n}</span><b>${esc(v)}</b></div>`;
+  $('#gRef').innerHTML=`<p class="lab" style="margin:0">Faixas de referência${kg?' para '+esc(fmtN(kg))+' kg':''}</p>`+(kg?l('Proteína (1,6 a 2,2 g/kg)',fx(1.6*kg,2.2*kg)+' g')+l('Carboidrato (3 a 5 g/kg)',fx(3*kg,5*kg)+' g')+l('Ganho por semana',fx(.0025*kg,.005*kg,1)+' kg'):'<p class="sub" style="margin:0">Registre seu peso em Evolução para ver as faixas de proteína e carboidrato.</p>')+l('Fibra','mínimo '+FIBRA+' g')+l('Açúcar livre','ideal até '+f0(k*.05/4)+' g, teto '+f0(k*.1/4)+' g')+'<p class="sub" style="margin:0;font-size:13px">Açúcar livre é o adicionado, mais mel e sucos. O app soma o açúcar total, que inclui fruta e leite, então passar do teto no app não quer dizer que você passou.</p>'}
 
 /* --- toques da dieta --- */
 $('#dP').addEventListener('click',()=>{const d=parse(D.date);d.setDate(d.getDate()-1);D.date=ymd(d);rDieta()});
@@ -922,7 +930,7 @@ $('#dPan').addEventListener('click',async e=>{const b=e.target.closest('button')
   if(b.id==='dSave'){const x=S.meals[D.date].items.find(x=>x.id===D.it.id);if(!(D.it.g>0)){toast('Digite uma quantidade');return}
     if(D.it.g!==x.g){x.g=D.it.g;x.q=fmtN(x.g,1)+(x.u==='p'?(x.g>1?' porções':' porção'):' '+x.u)}x.m=D.it.m;S.meals[D.date].ts=Date.now();if(lsSave())toast('Salvo');return dClose()}
   if(b.id==='dDel'){if(!arm(b,'Confirmar'))return;const x=S.meals[D.date];x.items=x.items.filter(i=>i.id!==D.it.id);x.ts=Date.now();if(!x.items.length)delete S.meals[D.date];if(lsSave())toast('Apagado');return dClose()}
-  if(b.id==='gSave'){const o={k:gv('k'),p:gv('p'),c:gv('c'),g:gv('g')};if(!(o.k>0&&o.p>0&&o.c>0&&o.g>0)){toast('Preencha as quatro metas');return}
+  if(b.id==='gSave'){const o={k:gv('k'),p:gv('p'),c:gv('c'),g:gv('g'),v:MV};if(!(o.k>0&&o.p>0&&o.c>0&&o.g>0)){toast('Preencha as quatro metas');return}
     if(o.k<1200){toast('Meta muito baixa. Fale antes com um nutricionista.');return}if(o.k>8000||o.p>500||o.c>1200||o.g>400){toast('Confira os números: tem meta alta demais');return}
     S.goals=o;if(lsSave())toast('Metas salvas');return dClose()}
 });
@@ -948,13 +956,14 @@ function rHist(){
 }
 
 /* ---------- EVOLUÇÃO ---------- */
+const INI='2026-12-23';                                      // a meta de +5 kg conta do primeiro peso a partir deste dia
 function rEvo(){
   const ws=wList(),lw=ws[ws.length-1],fw=ws[0];
   $('#eW').innerHTML=lw?esc(fmtN(num(lw.kg)))+'<small>kg</small>':'–';
   if(lw&&ws.length>1){const dl=num(lw.kg)-num(fw.kg);$('#eWs').innerHTML=`<span class="${dl>=0?'up':'dn'}">${dl>=0?'+':''}${esc(fmtN(dl))} kg</span> desde ${esc(fmtS(fw.date))}`}
   else $('#eWs').textContent=lw?'Registrado em '+fmtD(lw.date):'Registre seu peso, de preferência de manhã em jejum';
-  const g=lw&&fw?num(lw.kg)-num(fw.kg):0;
-  $('#gTxt').textContent=(g>=0?'+':'')+fmtN(g)+' de +5 kg';$('#gBar').style.width=Math.max(0,Math.min(100,g/5*100))+'%';
+  const bw=ws.find(x=>x.date>=INI),g=bw?num(lw.kg)-num(bw.kg):0;
+  $('#gTxt').textContent=bw?(g>=0?'+':'')+fmtN(g)+' de +5 kg · alvo '+fmtN(num(bw.kg)+5)+' kg':'registre o peso para começar';$('#gBar').style.width=Math.max(0,Math.min(100,g/5*100))+'%';
   if(!$('#pwd').value)$('#pwd').value=TODAY;$('#pwd').max=TODAY;
   $('#wList').innerHTML=ws.slice(-6).reverse().map(x=>`<div class="wl"><span>${esc(fmtD(x.date))}</span><span><b>${esc(fmtN(num(x.kg)))} kg</b><button data-wdel="${esc(x.date)}" aria-label="Apagar registro">Apagar</button></span></div>`).join('');
   const p=plan(),seen={};
