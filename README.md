@@ -40,6 +40,10 @@ Arroz branco cozido | 150 g | 192 | 3,8 | 42,2 | 0 | 0,3 | 2,4 | 2 | TACO
 Peito de frango grelhado | 150 g | 239 | 48 | 0 | 0 | 3,8 | 0 | 75 | TACO
 ```
 
+## Exportar para o Claude avaliar
+
+O botão da aba Dieta gera um texto do dia, da semana (segunda a domingo) ou do mês da data aberta na tela, para copiar e colar no chat. Vai com metas, peso, treinos, totais e alimentos. O mês traz os totais por dia e os alimentos sem os macros de cada um. A média não conta hoje quando há outros dias registrados.
+
 ## Fontes dos alimentos
 
 - TACO, Tabela Brasileira de Composição de Alimentos, 4ª ed. (NEPA/Unicamp, 2011).

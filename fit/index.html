@@ -293,6 +293,7 @@ svg.ch{display:block;width:100%;height:170px;margin-top:10px}
 .k1{color:var(--p)}.k2{color:var(--cb)}.k3{color:var(--az)}.k4{color:var(--g)}
 .dq{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:0 14px;border-radius:14px;background:var(--s2);border:1px solid var(--ln);color:var(--mu);font-size:16px;text-align:left}
 .dq svg{color:var(--lime);width:24px;height:24px}
+.xpt{margin:12px 0 0;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--ln);font:13px/1.5 Inter,system-ui,sans-serif;color:var(--mu);white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .dl2{display:flex;gap:8px}.fr+.dl2{margin-top:6px}
 .dcam{flex:none;display:grid;place-items:center;width:54px;min-height:48px;border-radius:14px;background:var(--s2);border:1px solid var(--ln);color:var(--lime)}
 .dcam svg,.pf svg,.ftx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -387,6 +388,7 @@ body:has(#dsh:not([hidden])) .toast{top:calc(env(safe-area-inset-top) + 16px);bo
   <div class="dd"><button class="nav2" id="dP" aria-label="Dia anterior">‹</button><div><h2>Alimentação</h2><span id="dD"></span></div><button class="nav2" id="dN" aria-label="Próximo dia">›</button></div>
   <div class="dh" id="dH"></div>
   <button class="dcl" id="dPaste"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5a3 3 0 0 1 6 0M9 12h6M9 16h4"/></svg>Colar refeição do Claude</button>
+  <button class="dcl" id="dExp" style="margin-top:8px"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Exportar para o Claude avaliar</button>
   <div id="dM"></div>
   <p class="dft">Valores aproximados. Fontes: TACO (Unicamp), medidas do IBGE, USDA, rótulos e <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener" style="color:inherit">Open Food Facts</a>. O açúcar é o total, incluindo o natural dos alimentos, e nos itens da TACO é uma estimativa. As fotos são lidas no próprio aparelho e não ficam guardadas.</p>
 </section>
@@ -885,6 +887,63 @@ function rGoals(){const e=4*(gv('p')||0)+4*(gv('c')||0)+9*(gv('g')||0);$('#gSum'
   const l=(n,v)=>`<div><span>${n}</span><b>${esc(v)}</b></div>`;
   $('#gRef').innerHTML=`<p class="lab" style="margin:0">Faixas de referência${kg?' para '+esc(fmtN(kg))+' kg':''}</p>`+(kg?l('Proteína (1,6 a 2,2 g/kg)',fx(1.6*kg,2.2*kg)+' g')+l('Carboidrato (3 a 5 g/kg)',fx(3*kg,5*kg)+' g')+l('Ganho por semana',fx(.0025*kg,.005*kg,1)+' kg'):'<p class="sub" style="margin:0">Registre seu peso em Evolução para ver as faixas de proteína e carboidrato.</p>')+l('Fibra','mínimo '+FIBRA+' g')+l('Açúcar livre','ideal até '+f0(k*.05/4)+' g, teto '+f0(k*.1/4)+' g')+'<p class="sub" style="margin:0;font-size:13px">Açúcar livre é o adicionado, mais mel e sucos. O app soma o açúcar total, que inclui fruta e leite, então passar do teto no app não quer dizer que você passou.</p>'}
 
+/* --- exportar: texto de um dia, semana ou mês para colar no chat do Claude ---
+   Sem "|" de propósito: assim "Colar refeição do Claude" nunca confunde o relatório com uma refeição. */
+const XP=[['dia','Dia'],['semana','Semana'],['mes','Mês']];
+const brD=d=>d.split('-').reverse().join('/');
+function xpDias(tipo,ref){
+  const d=parse(ref);let a=new Date(d),n=1;
+  if(tipo==='semana'){a.setDate(d.getDate()-((d.getDay()+6)%7));n=7}
+  else if(tipo==='mes'){a=new Date(d.getFullYear(),d.getMonth(),1);n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()}
+  return [...Array(n)].map((_,i)=>ymd(new Date(a.getFullYear(),a.getMonth(),a.getDate()+i))).filter(x=>x<=TODAY);
+}
+/* soma: tudo sem dado vira "?"; parte sem dado vira "pelo menos" */
+const xpSoma=vs=>[0,1,2,3,4,5,6].map(i=>{const c=vs.filter(v=>v[i]!=null).length;return{v:vs.length&&!c?null:tot(vs,i),p:c<vs.length}});
+const xpV=v=>['','prot ','carb ','açúcar ','gord ','fibra ','sódio '].map((n,i)=>{const o=v[i],x=o&&typeof o==='object'?o:{v:o};return n+(x.v==null?'?':(x.p?'pelo menos ':'')+(i===0||i===6?f0(x.v):fmtN(x.v)))+(i?'':' kcal')}).join('; ');
+const xpN=s=>String(s).replace(/\s*[|\r\n]\s*/g,' ');
+function xpTreino(d){const s=S.sessions[d],a=[];if(isDone(s))a.push('musculação '+s.w+' ('+((plan()[s.w]||{}).name||'')+')');for(const x of xItems(d))a.push(x.t+(num(x.min)?' '+num(x.min)+' min':''));return a.map(xpN).join(', ')}
+function relatorio(tipo,ref){
+  const ds=xpDias(tipo,ref),com=ds.filter(d=>dItems(d).length),G=goals(),o=[];
+  const nome={dia:'DIA',semana:'SEMANA',mes:'MÊS'}[tipo],per=tipo==='dia'?brD(ref):brD(ds[0])+' a '+brD(ds[ds.length-1]);
+  o.push(`RELATÓRIO FIT MARCO · ${nome} · ${per}`,'Claude: avalie minha alimentação neste período e sugira mudanças.','Macros e fibra em gramas, sódio em mg. "?" = sem dado; "pelo menos" = falta dado de algum item. O açúcar é o total, incluindo o natural.','');
+  o.push(`Metas do app por dia: ${f0(G.k)} kcal; prot ${f0(G.p)}; carb ${f0(G.c)}; gord ${f0(G.g)}; fibra ${FIBRA}`);
+  const w=wList().filter(x=>x.date<=ds[ds.length-1]),wi=w.filter(x=>x.date>=ds[0]),wl=wi.length?wi:w.slice(-1);
+  o.push('Peso: '+(wl.length?wl.map(x=>`${fmtN(num(x.kg))} kg (${brD(x.date)})`).join('; '):'sem registro'));
+  if(com.includes(TODAY))o.push(`Exportado hoje às ${new Date().toTimeString().slice(0,5)}: o dia ${brD(TODAY)} pode estar incompleto.`);
+  if(tipo!=='dia'){
+    const cheios=com.filter(d=>d!==TODAY),base=cheios.length?cheios:com;
+    o.push(`Dias com registro: ${com.length} de ${ds.length}`);
+    const sem=ds.filter(d=>!com.includes(d));if(sem.length&&com.length)o.push('Sem registro de comida: '+sem.map(d=>brD(d).slice(0,5)).join(', '));
+    if(base.length){
+      const md=a=>xpSoma(a).map(x=>({v:x.v==null?null:x.v/base.length,p:x.p}));
+      o.push('',`MÉDIA POR DIA (${base.length} ${base.length>1?'dias':'dia'} com registro${cheios.length&&cheios.length<com.length?', sem contar hoje':''})`,xpV(md(base.flatMap(d=>dItems(d).map(val)))));
+      PER.forEach((n,m)=>o.push(n+': '+xpV(md(base.flatMap(d=>dItems(d).filter(x=>x.m===m).map(val))))));
+    }
+  }
+  for(const d of ds){
+    const its=dItems(d),tr=xpTreino(d);if(!its.length&&!tr&&tipo!=='dia')continue;
+    o.push('',`${brD(d)} (${DOW[parse(d).getDay()]})`,'Treino: '+(tr||'nenhum registrado'));
+    if(!its.length){o.push('Comida: sem registro');continue}
+    o.push('Total: '+xpV(xpSoma(its.map(val))));
+    PER.forEach((n,m)=>{const a=its.filter(x=>x.m===m);
+      if(!a.length){if(tipo==='dia')o.push(n+': sem registro');return}
+      if(tipo==='mes'){o.push(`${n} (${f0(tot(a.map(val),0))} kcal): `+a.map(x=>xpN(x.n)+' '+xpN(qTx(x))).join(', '));return}
+      o.push(n+':');for(const x of a)o.push(`- ${xpN(x.n)}, ${xpN(qTx(x))}: ${xpV(val(x))}`)});
+  }
+  if(tipo==='mes'&&com.length){
+    const by={};for(const d of com)for(const x of dItems(d)){const v=val(x),b=by[x.n]||(by[x.n]={n:x.n,c:0,k:0,p:0});b.c++;b.k+=v[0]||0;b.p+=v[1]||0}
+    o.push('','ALIMENTOS QUE MAIS SOMARAM CALORIAS NO MÊS');
+    for(const b of Object.values(by).sort((p,q)=>q.k-p.k).slice(0,20))o.push(`- ${xpN(b.n)}: ${b.c}x; ${f0(b.k)} kcal; prot ${f0(b.p)}`);
+  }
+  o.push('','FIM DO RELATÓRIO');
+  return{txt:o.join('\n'),dias:com.length,de:ds.length,per};
+}
+function openExp(tipo='dia'){
+  const x=relatorio(tipo,D.date);D.xp=x.txt;const vazio=!x.dias;
+  dOpen('exp',`${XB}<div class="dbd"><h2 id="dT">Exportar</h2><p class="sub" style="margin:0">Copie e cole no chat do Claude.</p><div class="chips" role="group" aria-label="Período">${XP.map(([k,n])=>`<button class="chip${k===tipo?' on':''}" data-xp="${k}" aria-pressed="${k===tipo}">${n}</button>`).join('')}</div><p style="margin:0"><b>${esc(x.per)}</b><br><span class="sub">${vazio?'Nenhuma comida registrada neste período.':tipo==='dia'?dItems(D.date).length+(dItems(D.date).length>1?' itens registrados':' item registrado'):x.dias+' de '+x.de+' dias com registro'}</span></p>${vazio?'':`<pre class="xpt" id="xpT"></pre>`}</div><div class="dfo"><div class="row2" style="margin:0"><button class="btn" data-xcopia="1" ${vazio?'disabled':''}>Copiar</button>${navigator.share&&!vazio?'<button class="ghost" data-xenvia="1">Compartilhar</button>':''}</div></div>`,true);
+  if(!vazio)$('#xpT').textContent=x.txt;
+}
+
 /* --- toques da dieta --- */
 $('#dP').addEventListener('click',()=>{const d=parse(D.date);d.setDate(d.getDate()-1);D.date=ymd(d);rDieta()});
 $('#dN').addEventListener('click',()=>{if(D.date>=TODAY)return;const d=parse(D.date);d.setDate(d.getDate()+1);D.date=ymd(d);rDieta()});
@@ -897,6 +956,7 @@ $('#dPaste').addEventListener('click',async()=>{
   openAdd(m,pronta?t:'',!pronta);
   if(!pronta)toast(t==null?'Toque no campo e escolha Colar':'Não achei uma refeição copiada');
 });
+$('#dExp').addEventListener('click',()=>openExp());
 $('#dScrim').addEventListener('click',dClose);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&D.kind)dClose()});
 let dt=null;
@@ -909,6 +969,9 @@ $('#dPan').addEventListener('input',e=>{const t=e.target;
 });
 $('#dPan').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const a=D.add,s=b.dataset;
   if(s.dx)return dClose();
+  if(s.xp)return openExp(s.xp);
+  if(s.xcopia){toast(await copy(D.xp)?'Copiado. Cole no chat do Claude.':'Não consegui copiar. Segure o texto para selecionar.');return}
+  if(s.xenvia){navigator.share({text:D.xp}).catch(e=>{if(e.name!=='AbortError')toast('Não consegui abrir o envio')});return}
   if(s.per!=null){const m=+s.per;if(a){a.m=m;a.fx=2;$('#dPer').innerHTML=perChips(m);clearTimeout(dt);reparse()}else{D.it.m=m;b.parentNode.outerHTML=perChips(m)}return}
   if(s.retry){D.err=false;rRes();return loadDiet()}
   if(b.id==='dGo'){clearTimeout(dt);if(a.txt!==$('#dTx').value)a.txt=$('#dTx').value;reparse();return commit()}
