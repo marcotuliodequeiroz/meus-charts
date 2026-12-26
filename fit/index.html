@@ -213,6 +213,7 @@ input[type=date],.inp,select{background:var(--s2);border:1px solid var(--ln);bor
 .wf .inp{width:100%}
 .wf .btn{min-height:44px;padding:0 18px;font-size:16px}
 svg.ch{display:block;width:100%;height:170px;margin-top:10px}
+#chW{height:150px}
 .ch text{font:12px Inter,sans-serif;fill:var(--mu)}
 .ch .vl{fill:var(--ink);font-weight:700;font-size:13px}
 .wl{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln);font-size:15px}
@@ -1040,11 +1041,12 @@ function rEvo(){
   drawCharts();
 }
 function exPts(id){return sorted().map(d=>{const b=top(S.sessions[d].sets&&S.sessions[d].sets[id]);return b?{d,v:b.kg,r:b.r}:null}).filter(Boolean)}
-function chart(svg,pts,color){
-  const w=svg.clientWidth||320,h=170,pl=34,pr=12,pt=22,pb=22;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+function chart(svg,pts,color,peso){
+  const w=svg.clientWidth||320,h=peso?150:170,pl=34,pr=12,pt=22,pb=22;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   if(pts.length<2){svg.innerHTML=`<text x="${w/2}" y="${h/2}" text-anchor="middle">${pts.length?'Registre mais um dia pra ver a linha':'Sem registros ainda'}</text>`;return}
   const xs=pts.map(p=>parse(p.d).getTime()),ys=pts.map(p=>p.v);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  if(y1-y0<1){y0-=.5;y1+=.5}
+  if(peso){y0=Math.floor(y0-.5);y1=Math.ceil(y1+.5)}   // folga em kg inteiros: oscilação do dia a dia não vira pico
+  else if(y1-y0<1){y0-=.5;y1+=.5}
   const X=t=>pl+(t-x0)/((x1-x0)||1)*(w-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(h-pt-pb);
   const line=pts.map((p,i)=>(i?'L':'M')+X(xs[i]).toFixed(1)+' '+Y(p.v).toFixed(1)).join('');
   const lx=X(xs[xs.length-1]),ly=Y(ys[ys.length-1]);
@@ -1056,7 +1058,7 @@ function chart(svg,pts,color){
   `<text class="vl" x="${lx}" y="${ly-10}" text-anchor="end">${esc(fmtN(ys[ys.length-1]))}</text>`+
   `<text x="${pl}" y="${h-4}">${esc(fmtS(pts[0].d))}</text><text x="${w-pr}" y="${h-4}" text-anchor="end">${esc(fmtS(pts[pts.length-1].d))}</text>`;
 }
-function drawCharts(){if(U.tab!=='evo')return;chart($('#chW'),wList().map(x=>({d:x.date,v:num(x.kg)})),'#C8FF2E');let w='A';for(const k of L)if(plan()[k].ex.some(e=>e.id===U.ex))w=k;chart($('#chE'),exPts(U.ex),col(w))}
+function drawCharts(){if(U.tab!=='evo')return;chart($('#chW'),wList().map(x=>({d:x.date,v:num(x.kg)})),'#C8FF2E',true);let w='A';for(const k of L)if(plan()[k].ex.some(e=>e.id===U.ex))w=k;chart($('#chE'),exPts(U.ex),col(w))}
 const ro=new ResizeObserver(drawCharts);ro.observe($('#chW'));
 
 /* ---------- FOLHA DO DIA ---------- */
